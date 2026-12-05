@@ -488,7 +488,7 @@ td.nm .sc{display:block;font-size:.85em;color:#475569;font-variant-numeric:tabul
 <div class="modal" id="mImport">
   <div class="mbox">
     <h3>นำเข้าข้อมูลนิสิต</h3>
-    <small>คัดลอกแถวจาก Excel (รวมหัวตารางได้) แล้ววางในช่องด้านล่าง — คอลัมน์: สถานประกอบการ · จังหวัด · รหัสนิสิต · ชื่อ-นามสกุล · สาขาวิชา · อาจารย์นิเทศก์ (ถ้ามีหัวตาราง ระบบจะจับคอลัมน์ให้เอง, ช่องสถานประกอบการที่ merge ไว้จะเติมให้อัตโนมัติ)</small>
+    <small>คัดลอกแถวจาก Excel (รวมหัวตารางได้) แล้ววางในช่องด้านล่าง — คอลัมน์: สถานประกอบการ · จังหวัด · รหัสนิสิต · ชื่อ-นามสกุล · สาขาวิชา · อาจารย์นิเทศก์ — ไม่ต้องคัดลอกหัวตารางก็ได้ (ถ้ามี ระบบจับคอลัมน์ให้เอง) · ไม่มีจังหวัดให้เว้นคอลัมน์ว่างไว้ · ช่องสถานประกอบการที่ merge ไว้จะเติมให้อัตโนมัติ · ชื่ออาจารย์นิเทศก์พิมพ์แค่ชื่อ นามสกุลได้ ระบบใช้ตำแหน่งวิชาการตามรายชื่อในระบบ</small>
     <div class="mgrid">
       <div><label>ข้อมูลนิสิต (วางจาก Excel)</label><textarea id="taStu" placeholder="สถานประกอบการ	จังหวัด	รหัสนิสิต	ชื่อ-นามสกุล	สาขาวิชา	อาจารย์นิเทศก์"></textarea></div>
       <div><label>อาจารย์ท่านอื่นที่เป็นกรรมการได้ <small>(บรรทัดละ 1 ชื่อ)</small></label><textarea id="taT" placeholder="ผศ.ดร.xxxx&#10;อ.ดร.yyyy"></textarea></div>
@@ -712,7 +712,9 @@ function chip(name,sid,key,cid){
   return `<div class="slot" data-sid="${sid}" data-k="${key}"><div class="chip s-${sev} ${key==='advisor'?'adv':''}" data-tid="${R.TID[name]}" title="${esc(name)}\n${tip} · เป็นกรรมการ ${load} คน">
     <span class="nm">${esc(dn(name))}</span>${R.C[cid]&&isJudge(name,R.C[cid].ri)?'<span class="jst" title="กรรมการคัดผลงานประจำห้องนี้">★</span>':''}<span class="ld ${R.lc(load)}" title="เป็นกรรมการแล้ว ${load} นิสิต">${load}</span>${key==='advisor'?'<span class="role">นิเทศก์</span>':'<span class="x" data-x="1">✕</span>'}</div></div>`;
 }
-const stripTitle=n=>String(n).replace(/^(ศ\.|รศ\.|ผศ\.|อ\.|อาจารย์|นาย|นางสาว|นาง)?\s*(ดร\.)?\s*/,'').trim();
+// ตัดคำนำหน้า/ตำแหน่งวิชาการ (ย่อหรือเต็ม ซ้อนกันได้ เช่น "ผู้ช่วยศาสตราจารย์ ดร.") — ตัวย่อต้องมีจุด จึงไม่ตัดชื่อที่ขึ้นต้นด้วย ศ/ดร เช่น ศิริ ดรุณี
+const TITLE_RE=/^\s*(ผู้ช่วยศาสตราจารย์|รองศาสตราจารย์|ศาสตราจารย์|ศ\.|รศ\.|ผศ\.|อ\.|อาจารย์|ดร\.|นางสาว|นาง|นาย|Asst\.\s*Prof\.|Assoc\.\s*Prof\.|Prof\.|Dr\.)\s*/i;
+const stripTitle=n=>{let x=String(n), y; do{y=x; x=x.replace(TITLE_RE,'')}while(x!==y); return x.trim()};
 const firstName=n=>stripTitle(n).split(/\s+/)[0]||String(n);
 const dn=n=>(R&&R.disp&&R.disp[n])||firstName(n);
 
@@ -816,7 +818,7 @@ function renderBoard(){
         <div class="co-h" data-toggle="${it.id}" title="คลิกเพื่อ${open?'ปิด':'เปิด'}การจัดกรรมการ">
           ${mjBar(c.students.map(x=>S.students[x].major))}<span class="handle" title="ลากเพื่อย้ายลำดับ/ห้อง">⋮⋮</span><input class="co-no" data-pos="${it.id}" data-ri="${ri}" value="${cc.idx+1}" title="พิมพ์ลำดับใหม่แล้วกด Enter (พิมพ์ B2 = ย้ายไปห้อง B ลำดับ 2)">
           <span class="co-time">${fmt(cc.start)}–${fmt(cc.end)}</span>
-          <span class="co-t"><b>${esc(c.name)}</b>${partTag(it.id)}<small>${esc(c.province)} · ${c.students.length} คน</small></span>
+          <span class="co-t"><b>${esc(c.name)}</b>${partTag(it.id)}<small>${c.province?esc(c.province)+' · ':''}${c.students.length} คน</small></span>
           <span class="dots" title="สถานะกรรมการ (นิสิตละ 3 จุด)">${dotsFor(it.id)}</span>
           <span class="co-act"><button class="ghost" data-back="${it.id}" title="ส่งกลับไปรอจัด">↩</button><button class="tog" tabindex="-1">▾</button></span>
         </div>
@@ -1053,8 +1055,17 @@ function exportTSV(){
 function parsePaste(text){
   const rows=text.replace(/\r/g,'').split('\n').filter(l=>l.trim()).map(l=>l.split('\t').map(x=>x.trim()));
   if(!rows.length) return [];
-  const map=rows[0].length>=6?{co:0,prov:1,code:2,name:3,major:4,adv:5,last:-1}:{co:0,prov:1,code:2,name:3,major:-1,adv:4,last:-1}; let start=0;
-  if(rows[0].some(c=>/รหัส|ชื่อ|สถาน|นิเทศ|จังหวัด|บริษัท|สาขา/.test(c))){
+  // ไม่มีหัวตาราง: เรียงคอลัมน์ตามแบบฟอร์ม (สถานประกอบการ · จังหวัด · รหัส · ชื่อ · สาขา · นิเทศก์) จังหวัดเว้นว่างได้
+  // ถ้าลบคอลัมน์จังหวัดออกไปเลย (รหัสนิสิตอยู่คอลัมน์ที่ 2) ก็รับได้
+  const isCode=v=>/^\d{5,}$/.test(String(v||'').replace(/\s|-/g,''));
+  const share=i=>rows.filter(r=>isCode(r[i])).length/rows.length;
+  const noProv=share(1)>0.5&&share(2)<0.5;
+  const w=Math.max(...rows.map(r=>r.length));
+  const map=noProv?(w>=5?{co:0,prov:-1,code:1,name:2,major:3,adv:4,last:-1}:{co:0,prov:-1,code:1,name:2,major:-1,adv:3,last:-1})
+    :(w>=6?{co:0,prov:1,code:2,name:3,major:4,adv:5,last:-1}:{co:0,prov:1,code:2,name:3,major:-1,adv:4,last:-1}); let start=0;
+  // แถวแรกเป็นหัวตาราง เมื่อมีช่องที่เป็นชื่อหัวคอลัมน์ ≥ 2 ช่อง และไม่มีรหัสนิสิต (กันกรณีชื่อบริษัท/สาขาในแถวข้อมูล)
+  const HEAD=/^(สถานประกอบการ|สถานที่ฝึก.*|บริษัท|หน่วยงาน|ชื่อหน่วยงาน|องค์กร|จังหวัด|รหัส.*|ชื่อ.*|นามสกุล|สาขา(วิชา)?|หลักสูตร|อาจารย์.*|.*นิเทศ.*|ลำดับ|ที่|no\.?)$/i;
+  if(rows[0].filter(c=>HEAD.test(c.trim())).length>=2 && !rows[0].some(isCode)){
     start=1; Object.keys(map).forEach(k=>map[k]=-1);
     rows[0].forEach((c,i)=>{
       if(/สถาน|บริษัท|หน่วยงาน|องค์กร/.test(c)) map.co=i;
@@ -1091,7 +1102,7 @@ function previewImport(){
   const rows=parsePaste($('#taStu').value); const pool=teacherPool();
   rows.forEach(r=>{r.advRaw=r.adv; r.adv=matchTeacher(r.adv,pool); r.advNew=!!r.adv&&!pool.includes(r.adv)});
   const cos=new Set(rows.map(r=>r.co+'|'+r.prov)), advs=new Set(rows.map(r=>r.adv).filter(Boolean));
-  $('#prev').innerHTML=rows.length?`<table><tr><th>#</th><th>สถานประกอบการ</th><th>จังหวัด</th><th>รหัสนิสิต</th><th>ชื่อ-นามสกุล</th><th>สาขาวิชา</th><th>อาจารย์นิเทศก์</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.co)}</td><td>${esc(r.prov)}</td><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td>${mjTag(r.major)||'—'}</td><td style="${!r.adv?'background:var(--bad-bg)':r.advNew?'background:var(--warn-bg)':''}" title="${r.advRaw!==r.adv?'พิมพ์มา: '+esc(r.advRaw):''}">${r.adv?esc(r.adv)+(r.advNew?' <small>⚠ ไม่พบในรายชื่อ — จะเพิ่มเป็นอาจารย์ใหม่</small>':r.advRaw!==r.adv?' <small style="color:var(--ok)">✓ จับคู่แล้ว</small>':''):'— ไม่มี —'}</td></tr>`).join('')}</table>`:'<div class="empty" style="border:0">วางข้อมูลเพื่อดูตัวอย่าง</div>';
+  $('#prev').innerHTML=rows.length?`<table><tr><th>#</th><th>สถานประกอบการ</th><th>จังหวัด</th><th>รหัสนิสิต</th><th>ชื่อ-นามสกุล</th><th>สาขาวิชา</th><th>อาจารย์นิเทศก์</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.co)}</td><td>${esc(r.prov)}</td><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td>${mjTag(r.major)||'—'}</td><td style="${!r.adv?'background:var(--bad-bg)':r.advNew?'background:var(--warn-bg)':''}" title="${r.advRaw!==r.adv?'พิมพ์มา: '+esc(r.advRaw):''}">${r.adv?esc(r.adv)+(r.advNew?' <small>⚠ ไม่พบในรายชื่อ — จะเพิ่มเป็นอาจารย์ใหม่</small>':r.advRaw!==r.adv?` <small style="color:var(--ok)">✓ ใช้ชื่อในระบบ</small><br><small>พิมพ์มา: ${esc(r.advRaw)}</small>`:''):'— ไม่มี —'}</td></tr>`).join('')}</table>`:'<div class="empty" style="border:0">วางข้อมูลเพื่อดูตัวอย่าง</div>';
   const nNew=new Set(rows.filter(r=>r.advNew).map(r=>r.adv)).size;
   $('#prevInfo').textContent=rows.length?`พบ ${rows.length} นิสิต · ${cos.size} สถานประกอบการ · อาจารย์นิเทศก์ ${advs.size} ท่าน`+(nNew?` · ⚠ ชื่อนิเทศก์ไม่พบในรายชื่อ ${nNew} ชื่อ (ตรวจการสะกด)`:''):'';
   return rows;
