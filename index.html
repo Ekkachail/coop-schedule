@@ -200,6 +200,7 @@ body.focusing .dot.hl{box-shadow:0 0 0 2.5px var(--hl);transform:scale(1.25)}
 .tbar{display:flex;gap:4px;margin-top:6px}
 .tbar button{padding:2px 8px;font-size:12px}
 .tbar button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tbar .sdir{font-size:11px;opacity:.85;margin-left:2px}
 .axis{position:relative;height:16px;margin:6px 0 0 0;font-size:10.5px;color:var(--soft)}
 .axis span{position:absolute;transform:translateX(-50%);font-variant-numeric:tabular-nums}
 .tlist{padding:4px 0 20px}
@@ -513,22 +514,24 @@ function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show'
 /* ===================== state ===================== */
 const KEY='coop-schedule-v1';
 // มี config.js ที่ใส่ supabaseUrl + supabaseAnonKey = ออนไลน์ (เข้าสู่ระบบ + บันทึกร่วมกัน) · ไม่มี = ทดสอบแบบ offline ในเบราว์เซอร์
-const CFG=window.COOP_CONFIG||{}; const CLOUD=!!(CFG.supabaseUrl&&CFG.supabaseAnonKey&&window.supabase);
+const CFG=window.COOP_CONFIG||{}; const CLOUD=!!(CFG.supabaseUrl&&CFG.supabaseAnonKey&&window.supabase)&&!/[?&]offline\b/.test(location.search); // ?offline = ทดสอบในเครื่อง ไม่แตะฐานข้อมูลจริง
 if(CLOUD) document.documentElement.classList.add('cloud');
 const mkRoom=i=>({id:uid('r'),name:'ห้อง '+letter(i),start:'09:00',items:[]});
 function blank(){return {G:10,P:5,gapMin:20,rooms:[0,1,2].map(mkRoom),companies:{},students:{},breaks:{},teachers:[],tbranch:{},pool:[]}}
 let S, firstOpen=false;
 if(!CLOUD){try{const raw=localStorage.getItem(KEY); firstOpen=!raw; S=JSON.parse(raw)}catch(e){firstOpen=true}}
-if(!S||!S.rooms) S=blank();
+if(!S||!S.rooms) S=blank(); migrateMajors(S);
 S.tbranch=S.tbranch||{};
 function save(){
   if(CLOUD){try{localStorage.setItem('coop-ui-v1',JSON.stringify(S.ui||{}))}catch(e){} cloudQueue(); return}
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 }
-let focusName=null, hoverName=null, sortMode='problem', poolQ='', poolMj='', tQ='', tBr='';
-const MAJORS=['คณิตศาสตร์','สถิติ','วิทยาการข้อมูล'];
-const MJ_SHORT={'คณิตศาสตร์':'คณิต','สถิติ':'สถิติ','วิทยาการข้อมูล':'วิทย์ข้อมูล'};
-function normMajor(m){m=String(m||'').trim(); if(!m)return ''; if(/คณิต|math/i.test(m))return 'คณิตศาสตร์'; if(/วิทยาการข้อมูล|ข้อมูล|data/i.test(m))return 'วิทยาการข้อมูล'; if(/สถิติ|stat/i.test(m))return 'สถิติ'; return m}
+let focusName=null, hoverName=null, sortMode='problem', sortDir=0, poolQ='', poolMj='', tQ='', tBr='';
+const MAJORS=['คณิต','สถิติ','วิทยาการข้อมูล'];
+const MJ_SHORT={'คณิต':'คณิต','สถิติ':'สถิติ','วิทยาการข้อมูล':'วิทยาการข้อมูล'};
+function normMajor(m){m=String(m||'').trim(); if(!m)return ''; if(/วิทยาการข้อมูล|ข้อมูล|data/i.test(m))return 'วิทยาการข้อมูล'; if(/คณิต|math/i.test(m))return 'คณิต'; if(/สถิติ|stat/i.test(m))return 'สถิติ'; return m}
+// ข้อมูลเดิมที่บันทึกเป็น "คณิตศาสตร์" ฯลฯ → ชื่อสาขาปัจจุบัน
+function migrateMajors(x){Object.values((x&&x.students)||{}).forEach(st=>{st.major=normMajor(st.major)}); return x}
 const mjIdx=m=>{const i=MAJORS.indexOf(m); return i<0?3:i};
 const mjBar=ms=>{const u=[...new Set(ms)]; const c=u.map(m=>`var(--m${mjIdx(m)})`);
   return `<span class="mjbar" title="${esc(u.join(', '))}" style="background:${c.length>1?`linear-gradient(${c.map((x,i)=>`${x} ${i/c.length*100}% ${(i+1)/c.length*100}%`).join(',')})`:c[0]||'var(--m3)'}"></span>`};
@@ -864,9 +867,12 @@ function renderTeachers(){
   const nq=norm(tQ);
   let ts=allT.filter(t=>(!tBr||(S.tbranch[t.name]||'ไม่ระบุ')===tBr)&&(!nq||norm(t.name).includes(nq)));
   const prob=t=>t.conf*100+t.bad*10+t.warn;
-  ts.sort(sortMode==='load'?(a,b)=>b.load-a.load||a.name.localeCompare(b.name,'th')
-        :sortMode==='name'?(a,b)=>a.name.localeCompare(b.name,'th')
-        :(a,b)=>prob(b)-prob(a)||b.load-a.load);
+  // sortDir 0 = ทิศทางตั้งต้น (ปัญหา/ภาระ: มาก→น้อย, ชื่อ: ก→ฮ) · 1 = กลับด้าน (คลิกปุ่มเดิมซ้ำ)
+  const byName=(a,b)=>stripTitle(a.name).localeCompare(stripTitle(b.name),'th');
+  const base=sortMode==='load'?(a,b)=>b.load-a.load||byName(a,b)
+        :sortMode==='name'?byName
+        :(a,b)=>prob(b)-prob(a)||b.load-a.load||byName(a,b);
+  ts.sort(sortDir?(a,b)=>base(b,a):base);
   const ticks=[]; for(let m=R.tMin;m<=R.tMax;m+=60) ticks.push(`<span style="left:${X(m)}">${fmt(m)}</span>`);
   const roomIdx={}; S.rooms.forEach((r,i)=>roomIdx[r.id]=i);
   const brkZ=Object.values(R.B).filter(b=>b.to>b.from);
@@ -874,7 +880,8 @@ function renderTeachers(){
     <div class="tfilter"><input id="tSearch" placeholder="🔍 ค้นหาชื่อ / นามสกุล" value="${esc(tQ)}"></div>
     <div class="tbrf"><button data-tbr="" class="${tBr?'':'on'}">ทุกสาขา</button>${brs.map(b=>`<button data-tbr="${esc(b)}" class="${tBr===b?'on':''}">${esc(b)} ${allT.filter(t=>(S.tbranch[t.name]||'ไม่ระบุ')===b).length}</button>`).join('')}</div>
     <small style="display:block;margin-top:5px">ค่าเฉลี่ย ${R.avg.toFixed(1)} คน/ท่าน · คลิกชื่อเพื่อไฮไลต์สีเหลืองในตาราง</small>
-    <div class="tbar">เรียง: <button data-sort="problem" class="${sortMode==='problem'?'on':''}">ปัญหาก่อน</button><button data-sort="load" class="${sortMode==='load'?'on':''}">ภาระงาน</button><button data-sort="name" class="${sortMode==='name'?'on':''}">ชื่อ</button></div>
+    <div class="tbar">เรียง: ${[['problem','ปัญหา',['มาก→น้อย','น้อย→มาก']],['load','ภาระงาน',['มาก→น้อย','น้อย→มาก']],['name','ชื่อ',['ก→ฮ','ฮ→ก']]].map(([k,l,d])=>{const on=sortMode===k;
+      return `<button data-sort="${k}" class="${on?'on':''}" title="${on?'คลิกอีกครั้งเพื่อเรียง '+d[sortDir?0:1]:'เรียงตาม'+l}">${l}${on?` <span class="sdir">${sortDir?'↑':'↓'} ${d[sortDir]}</span>`:''}</button>`}).join('')}</div>
     <div class="axis">${ticks.join('')}</div></div>
     <div class="tlist">${ts.map(t=>{
       const lc=R.lc(t.load);
@@ -1177,7 +1184,7 @@ $('#tpanel').addEventListener('click',e=>{
   if(e.target.closest('[data-manage]')){openTeach();return}
   if(e.target.closest('[data-tpclose]')){UI().tp=false;commit();return}
   if(e.target.closest('[data-tpopen]')){UI().tp=true;commit();return}
-  const s=e.target.closest('[data-sort]'); if(s){sortMode=s.dataset.sort;render();return}
+  const s=e.target.closest('[data-sort]'); if(s){const k=s.dataset.sort; if(sortMode===k) sortDir=sortDir?0:1; else {sortMode=k; sortDir=0} render(); return}
   const tb=e.target.closest('[data-tbr]'); if(tb){tBr=tb.dataset.tbr; renderTeachers(); applyFocus(); return}
   if(e.target.closest('#tSearch')) return;
   const tr=e.target.closest('.tr'); if(tr) pinTeacher(tr.dataset.tname)
@@ -1507,7 +1514,7 @@ let sb=null, me=null, myRole=null, cloudVer=0, saveTimer=null, saving=false, las
 const KEY_UI='coop-ui-v1';
 const loadUI=()=>{try{return JSON.parse(localStorage.getItem(KEY_UI))||{}}catch(e){return {}}};
 const stateForCloud=()=>{const {ui,...rest}=S; return rest};
-function normState(x){x=x&&x.rooms?x:blank(); x.tbranch=x.tbranch||{}; x.teachers=x.teachers||[]; x.pool=x.pool||[]; x.breaks=x.breaks||{}; return x}
+function normState(x){x=x&&x.rooms?x:blank(); x.tbranch=x.tbranch||{}; x.teachers=x.teachers||[]; x.pool=x.pool||[]; x.breaks=x.breaks||{}; return migrateMajors(x)}
 function setSync(st,msg){syncState=st; const el=$('#sync'); if(!el) return;
   el.className='sync '+st; el.textContent={ok:'☁ บันทึกแล้ว',pending:'⏳ กำลังบันทึก…',error:'⚠ บันทึกไม่สำเร็จ',conflict:'⚠ มีผู้อื่นแก้ไข'}[st]||'';
   el.title=msg||''}
