@@ -1,0 +1,4 @@
+# ข้อมูลจำลอง (มีชื่ออาจารย์จริง) และไฟล์ seed รายชื่ออาจารย์ — ไม่ขึ้น GitHub สาธารณะ
+mock/
+supabase/seed_teachers.sql
+.DS_Store

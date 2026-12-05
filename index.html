@@ -1,0 +1,1628 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>จัดตารางนำเสนอสหกิจศึกษา</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<script src="mock/mock-data.js"></script>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{
+  --hl:#facc15; --hl-bg:#fffbeb; --m0:#2563eb; --m0-bg:#e3ecff; --m1:#0d9488; --m1-bg:#d9f4f0; --m2:#c026d3; --m2-bg:#fbe5fd; --m3:#64748b; --m3-bg:#eef1f5;
+  --bg:#f4f5f7; --panel:#fff; --line:#e3e5ea; --line2:#eef0f3; --ink:#1c2230; --mute:#6b7280; --soft:#9aa1ad;
+  --accent:#2563eb;
+  --ok:#16a34a; --ok-bg:#e8f7ee; --warn:#d97706; --warn-bg:#fff4dc; --bad:#dc2626; --bad-bg:#fde8e8;
+  --single:#64748b; --single-bg:#eef1f5;
+  --low:#2563eb; --low-bg:#e6efff; --high:#ea580c; --high-bg:#ffedd5;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"IBM Plex Sans Thai",system-ui,sans-serif;font-size:13px;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 10px;color:var(--ink)}
+button:hover{border-color:#c8ccd4;background:#fafbfc}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover{background:#1d4ed8}
+button.ghost{border-color:transparent;background:transparent;padding:3px 6px;color:var(--mute)}
+button.ghost:hover{background:#eef0f3;color:var(--ink)}
+input,textarea{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 7px;background:#fff}
+input:focus,textarea:focus{outline:2px solid #bfd3ff;border-color:var(--accent)}
+input.num{width:46px;text-align:center}
+input.tm{width:58px;text-align:center;font-variant-numeric:tabular-nums}
+small{color:var(--mute)}
+
+/* top bar */
+header{display:flex;align-items:center;gap:14px;padding:9px 16px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:16px;margin:0;font-weight:700;white-space:nowrap}
+.set{display:flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line2);border-radius:8px;background:#fafbfc;white-space:nowrap}
+.set b{font-weight:600}
+.spacer{flex:1}
+.health{display:flex;gap:8px;padding:7px 16px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center}
+.hc{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--line2);font-weight:500}
+.hc b{font-size:14px}
+.hc.ok{background:var(--ok-bg);color:var(--ok)} .hc.warn{background:var(--warn-bg);color:var(--warn)} .hc.bad{background:var(--bad-bg);color:var(--bad)}
+.legend{display:flex;gap:10px;margin-left:auto;align-items:center;color:var(--mute)}
+.lg{display:inline-flex;align-items:center;gap:4px}
+.sw{width:14px;height:10px;border-radius:3px;display:inline-block;border-left:3px solid}
+
+/* layout */
+main{flex:1;display:grid;grid-template-columns:var(--pw,250px) 1fr var(--tw,400px);min-height:0;transition:grid-template-columns .2s}
+body.tp-closed{--tw:46px} body.pool-closed{--pw:46px}
+.tp-mini{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 0;height:100%;cursor:pointer}
+.tp-mini:hover{background:#f8f9fb}
+.tp-mini .vt{writing-mode:vertical-rl;font-weight:600;color:var(--ink);letter-spacing:1px}
+.tp-mini .bdg{font-size:11px;border-radius:999px;padding:1px 6px;font-weight:700}
+.advs{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
+.proom{display:flex;align-items:center;gap:4px;margin-top:5px}
+.proom input{width:100%;height:24px;font-size:12px;padding:2px 6px;border-style:dashed}
+.proom input:focus{border-style:solid}
+.advs span{font-size:11.5px;background:var(--line2);border-radius:4px;padding:0 6px;color:#374151}
+aside,#board{min-height:0;overflow:auto}
+aside{background:#fff}
+#pool{border-right:1px solid var(--line);display:flex;flex-direction:column}
+#tpanel{border-left:1px solid var(--line);display:flex;flex-direction:column}
+.ph{padding:10px 12px 8px;border-bottom:1px solid var(--line2);position:sticky;top:0;background:#fff;z-index:3}
+.ph h2{font-size:14px;margin:0 0 6px;display:flex;align-items:center;gap:6px}
+.ph h2 .cnt{background:var(--line2);border-radius:999px;padding:0 8px;font-size:12px;font-weight:500}
+.ph .row{display:flex;gap:6px;align-items:center}
+.ph input.search{width:100%}
+
+/* pool */
+.plist{padding:8px;display:flex;flex-direction:column;gap:6px;min-height:120px;flex:1}
+.pc{border:1px solid var(--line);border-radius:8px;padding:7px 8px;background:#fff;display:flex;gap:6px;align-items:flex-start}
+.pc .ptxt{flex:1;min-width:0}
+.pc b{display:block;font-weight:600;line-height:1.35}
+.pc .pst{color:var(--mute);font-size:12px;line-height:1.45}
+.empty{color:var(--soft);text-align:center;padding:20px 8px;border:1.5px dashed var(--line);border-radius:8px;font-size:12px}
+
+/* board */
+#board{display:flex;flex-direction:column;gap:14px;padding:14px}
+.room{background:#fff;border:1px solid var(--line);border-radius:12px;border-left:6px solid var(--rc)}
+.rh{padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;position:sticky;top:-14px;background:#fff;z-index:2;border-radius:12px 12px 0 0;border-bottom:1px solid var(--line2)}
+.room.shut .rh{border-bottom:0;border-radius:12px}
+.rn-wrap{display:flex;align-items:center;gap:4px}
+.rh .rname{font-weight:700;font-size:15px;width:180px;border:1px dashed transparent;padding:3px 6px;background:transparent}
+.rh .rname:hover{border-color:#c5cad3;background:#fafbfc}
+.rh .rname:focus{border-style:solid;background:#fff}
+.rn-wrap .pen{color:var(--soft);font-size:12px;pointer-events:none}
+.rh .meta{color:var(--mute);font-size:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.rh .meta b{color:var(--ink)}
+.rh button,.rh .meta span{white-space:nowrap}
+.rtag{display:inline-block;width:24px;height:24px;border-radius:7px;background:var(--rc);color:#fff;font-weight:700;text-align:center;line-height:24px;font-size:13px}
+.tog{border:0;background:transparent;color:var(--mute);padding:2px 6px;font-size:13px;border-radius:6px;transition:transform .15s}
+.tog:hover{background:var(--line2);color:var(--ink)}
+.rlist{padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px;min-height:56px}
+.room.shut .rlist{display:none}
+.room.shut .rempty{display:none}
+
+.handle,.shandle{cursor:grab;color:#b4bac4;user-select:none;letter-spacing:-2px;padding:0 2px;font-weight:700}
+.handle:hover,.shandle:hover{color:var(--ink)}
+.co{border:1px solid var(--line);border-radius:9px;background:#fff;transition:opacity .15s,box-shadow .15s}
+.co-h{display:grid;grid-template-columns:5px auto auto 92px minmax(180px,1fr) auto auto;gap:10px;align-items:center;padding:6px 8px;cursor:pointer}
+.co-h:hover{background:#fafbfc;border-radius:9px}
+input.co-no{width:34px;height:24px;border:1.5px solid transparent;padding:0;cursor:text;font-family:inherit}
+input.co-no:hover{border-color:#fff;box-shadow:0 0 0 1.5px var(--rc)}
+input.co-no:focus{background:#fff;color:var(--ink);border-color:var(--rc);outline:none}
+.co-no{min-width:22px;height:22px;border-radius:6px;background:var(--rc);color:#fff;font-weight:700;text-align:center;line-height:22px;font-size:12px}
+.co-time{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.co-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.co-t small{margin-left:4px}
+.co-st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#374151}
+.co-st .sn+.sn::before{content:"· ";color:var(--soft)}
+.dots{display:flex;gap:6px;align-items:center}
+.dots .dg{display:flex;gap:2px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--single)}
+.dot.s-ok{background:var(--ok)} .dot.s-warn{background:var(--warn)} .dot.s-bad{background:var(--bad)} .dot.s-dup{background:#7c3aed}
+.dot.s-conf{background:var(--bad);box-shadow:0 0 0 2px #fbcaca}
+.dot.s-empty{background:#fff;border:1.5px dashed #b4bac4}
+.co-act{display:flex;gap:2px;align-items:center}
+.co.open .co-h .tog{transform:rotate(180deg)}
+.co.open .co-st{visibility:hidden}
+.co-body{display:none;border-top:1px dashed var(--line2);padding:4px 8px 6px 36px}
+.co.open .co-body{display:block}
+.co-foot{display:flex;justify-content:flex-end;gap:4px}
+.stu{display:grid;grid-template-columns:14px minmax(170px,1fr) repeat(3,minmax(130px,1fr)) 26px;gap:6px;padding:4px 0;align-items:center}
+.stu+.stu{border-top:1px solid var(--line2)}
+.stu .st-info{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stu .st-info b{font-weight:500}
+.cmt{display:contents}
+.slot{min-width:0;position:relative}
+.chip{display:flex;align-items:center;gap:3px;min-width:0;padding:3px 6px 3px 5px;border-radius:6px;border-left:4px solid var(--single);background:var(--single-bg);cursor:pointer;font-size:12px;line-height:1.3;height:26px}
+.chip .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.chip .ld{flex:0 0 auto;font-size:10.5px;font-weight:700;border-radius:4px;padding:0 5px;background:#fff9;color:var(--mute)}
+.chip .ld.low{color:var(--low)} .chip .ld.high{color:var(--high)} .chip .ld.mid{color:var(--ok)}
+.part{display:inline-block;font-size:10.5px;font-weight:600;background:#fff1d6;color:#a16207;border-radius:4px;padding:0 5px;margin-left:5px}
+.pull{display:flex;align-items:center;gap:2px;color:var(--mute);font-size:12px;white-space:nowrap}
+.pull button{padding:1px 5px;font-size:12px}
+.pull button .mj{margin-left:0}
+/* สีสาขา */
+.mj{display:inline-block;font-size:10.5px;font-weight:700;border-radius:4px;padding:0 6px;margin-left:5px;vertical-align:1px;white-space:nowrap;color:#fff;background:var(--m3)}
+.mj.m0{background:var(--m0)} .mj.m1{background:var(--m1)} .mj.m2{background:var(--m2)}
+.mjbar{flex:0 0 5px;align-self:stretch;border-radius:3px;background:var(--m3)}
+.co .co-h{position:relative}
+.co-st .sn{display:inline-block;padding:0 7px;border-radius:999px;margin-right:4px;background:var(--m3-bg);border:1px solid transparent;font-size:12.5px}
+.co-st .sn.m0{background:var(--m0-bg);color:#1e40af} .co-st .sn.m1{background:var(--m1-bg);color:#115e59} .co-st .sn.m2{background:var(--m2-bg);color:#86198f}
+.co-st .sn+.sn::before{content:none}
+.stu .st-info{border-left:4px solid var(--m3);padding-left:7px}
+.stu.m0 .st-info{border-color:var(--m0)} .stu.m1 .st-info{border-color:var(--m1)} .stu.m2 .st-info{border-color:var(--m2)}
+.mjf button .d{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:0}
+.mjf button.on .d{box-shadow:0 0 0 1.5px #fff}
+.pull button:disabled{opacity:.35;cursor:default}
+.lvl{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:7px;padding:2px 8px;background:#fff;font-size:12px;color:#374151;white-space:nowrap}
+.lvl i{font-style:normal;display:inline-flex;gap:2px}
+.lvl i b{width:6px;height:6px;border-radius:50%;background:#d6dae1;display:inline-block}
+.lvl i b.on{background:var(--rc)}
+.stu .scut{opacity:0;transition:opacity .1s}
+.stu:hover .scut{opacity:1}
+.chip .role{font-size:10px;color:var(--mute);flex:0 0 auto}
+.chip .x{display:none;flex:0 0 auto;color:var(--mute);padding:0 2px;border-radius:3px}
+.chip:hover .x{display:inline}
+.chip .x:hover{background:#0001;color:var(--bad)}
+.chip.adv{cursor:default}
+.chip.s-ok{border-color:var(--ok);background:var(--ok-bg)}
+.chip.s-warn{border-color:var(--warn);background:var(--warn-bg)}
+.chip.s-bad{border-color:var(--bad);background:var(--bad-bg)}
+.chip.s-conf{border-color:var(--bad);background:repeating-linear-gradient(135deg,#fde2e2 0 6px,#fbcaca 6px 12px);color:#7f1d1d;font-weight:600}
+.chip.s-dup{border-color:#7c3aed;background:#f1e9ff}
+.chip.add{border:1.5px dashed #c5cad3;background:#fff;color:var(--soft);justify-content:center}
+.chip.add:hover{border-color:var(--accent);color:var(--accent)}
+.slot input.pick{width:100%;height:26px;font-size:12px;padding:3px 6px}
+
+.brk{display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:10px;background:repeating-linear-gradient(135deg,#f3f4f6 0 8px,#eceef1 8px 16px);border:1px solid var(--line);flex-wrap:wrap}
+.brk .blabel{width:100px;background:#fff8}
+.brk .btime{font-variant-numeric:tabular-nums;font-weight:600}
+.brk.bad{border-color:var(--bad);background:var(--bad-bg)}
+.brk .warn{color:var(--bad);font-size:11.5px;width:100%}
+
+.ghost{opacity:.35;background:#dbe6ff!important}
+.sortable-chosen{box-shadow:0 6px 20px #0002}
+
+/* focus */
+body.focusing .co:not(.hl){opacity:.28}
+body.focusing .pc:not(.hl){opacity:.28}
+body.focusing .co.hl,body.focusing .pc.hl{box-shadow:0 0 0 3px var(--hl);background:var(--hl-bg)}
+body.focusing .chip.hl{background:var(--hl)!important;border-color:#a16207!important;color:#1c1917!important;font-weight:700;box-shadow:0 0 0 2px #a16207}
+body.focusing .chip.hl .ld,body.focusing .chip.hl .role{color:#422006!important}
+body.focusing .stu.hl{background:#fef3c7;border-radius:6px}
+body.focusing .dot.hl{box-shadow:0 0 0 2.5px var(--hl);transform:scale(1.25)}
+.fbar{display:inline-flex;align-items:center;gap:8px;background:var(--hl);color:#1c1917;border-radius:999px;padding:3px 6px 3px 12px;font-weight:600}
+.fbar button{border:0;background:#0000001a;border-radius:999px;padding:1px 8px;font-size:12px}
+.tfilter{display:flex;gap:6px;margin-top:6px;align-items:center}
+.tfilter input{flex:1;min-width:0}
+.tbrf{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.tbrf button{padding:1px 8px;font-size:12px;border-radius:999px}
+.tbrf button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* teacher panel */
+.tbar{display:flex;gap:4px;margin-top:6px}
+.tbar button{padding:2px 8px;font-size:12px}
+.tbar button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.axis{position:relative;height:16px;margin:6px 0 0 0;font-size:10.5px;color:var(--soft)}
+.axis span{position:absolute;transform:translateX(-50%);font-variant-numeric:tabular-nums}
+.tlist{padding:4px 0 20px}
+.tr{padding:8px 12px;border-bottom:1px solid var(--line2);cursor:pointer}
+.tr:hover{background:#f8f9fb}
+.tr.pin{background:#fef9c3;box-shadow:inset 4px 0 0 #eab308}
+.tr-top{display:flex;align-items:center;gap:6px}
+.tr-top .tn{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.load{font-weight:700;font-variant-numeric:tabular-nums;border-radius:6px;padding:0 7px;min-width:30px;text-align:center}
+.load.low{background:var(--low-bg);color:var(--low)} .load.mid{background:var(--ok-bg);color:var(--ok)} .load.high{background:var(--high-bg);color:var(--high)} .load.zero{background:var(--line2);color:var(--soft)}
+.lbar{height:5px;border-radius:3px;background:var(--line2);margin:5px 0 4px;position:relative}
+.lbar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.lbar .avg{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.55}
+.strip{position:relative;height:18px;background:var(--line2);border-radius:4px;margin-top:2px}
+.strip .blk{position:absolute;top:2px;bottom:2px;border-radius:3px;background:var(--rc);color:#fff;font-size:10px;line-height:14px;text-align:center;overflow:hidden;min-width:3px}
+.strip .blk.conf{box-shadow:0 0 0 2px var(--bad);z-index:2}
+.strip .gap{position:absolute;top:8px;height:2px}
+.strip .gap.warn{background:var(--warn);height:3px}
+.strip .gap.bad{background:repeating-linear-gradient(90deg,var(--bad) 0 4px,transparent 4px 7px);height:3px}
+.strip .brkz{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,#0000 0 3px,#0000000d 3px 6px)}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:11.5px;color:var(--mute)}
+.tag{border-radius:4px;padding:0 5px}
+.tag.ok{background:var(--ok-bg);color:var(--ok)} .tag.warn{background:var(--warn-bg);color:var(--warn)} .tag.bad{background:var(--bad-bg);color:var(--bad)}
+
+/* dropdown */
+#dd{position:fixed;z-index:50;background:#fff;border:1px solid var(--line);border-radius:9px;box-shadow:0 10px 30px #0002;max-height:320px;overflow:auto;min-width:300px;display:none;padding:4px}
+.opt{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:6px;cursor:pointer}
+.opt.act{background:#eef3ff}
+.opt.dis{opacity:.45;cursor:not-allowed}
+.opt .on{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opt .on mark{background:#fff3a3;border-radius:2px}
+.opt .tg{font-size:11px;border-radius:4px;padding:0 5px;white-space:nowrap}
+.tg.ok{background:var(--ok-bg);color:var(--ok)} .tg.bad{background:var(--bad-bg);color:var(--bad)} .tg.mute{background:var(--line2);color:var(--mute)}
+.tg.low{background:var(--low-bg);color:var(--low)} .tg.mid{background:var(--ok-bg);color:var(--ok)} .tg.high{background:var(--high-bg);color:var(--high)} .tg.zero{background:var(--line2);color:var(--soft)}
+.ddh{font-size:11px;color:var(--soft);padding:4px 8px 2px}
+
+/* modal */
+.modal{position:fixed;inset:0;background:#0f172a66;display:none;align-items:center;justify-content:center;z-index:60}
+.modal.open{display:flex}
+.mbox{background:#fff;border-radius:14px;width:min(980px,94vw);max-height:92vh;overflow:auto;padding:18px 20px;box-shadow:0 20px 60px #0004}
+.mbox h3{margin:0 0 4px;font-size:17px}
+.mgrid{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-top:12px}
+.mgrid textarea{width:100%;height:190px;font-size:12px;font-family:ui-monospace,Menlo,monospace;white-space:pre}
+.mgrid label{font-weight:600;display:block;margin-bottom:4px}
+.prev{margin-top:12px;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.prev table{border-collapse:collapse;width:100%;font-size:12px}
+.prev th,.prev td{padding:4px 8px;border-bottom:1px solid var(--line2);text-align:left;white-space:nowrap}
+.prev th{background:#f8f9fb;position:sticky;top:0}
+.mfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;align-items:center}
+.mfoot .info{margin-right:auto;color:var(--mute)}
+.tadd{display:flex;gap:6px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.tadd #tNew{flex:1;min-width:240px} .tadd #tNewBr{width:130px} .tadd #tQ{width:200px;margin-left:auto}
+#tTable td{vertical-align:middle} #tTable input.tn{width:100%;min-width:260px} #tTable input.tb{width:120px}
+#tTable td.n{text-align:center;font-variant-numeric:tabular-nums}
+#tTable tr.new td{background:#eef9f1}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:70}
+.toast.show{opacity:1}
+#who{display:flex;align-items:center;gap:6px;white-space:nowrap}
+#who .me{font-size:12px;color:#374151} #who .me i{font-style:normal;font-size:11px;background:var(--line2);border-radius:4px;padding:0 5px;margin-left:2px}
+.sync{font-size:12px;border-radius:999px;padding:1px 9px}
+.sync.ok{background:var(--ok-bg);color:var(--ok)} .sync.pending{background:var(--warn-bg);color:var(--warn)} .sync.error,.sync.conflict{background:var(--bad-bg);color:var(--bad)}
+.cloud #btnDemo{display:none}
+.cloud body:not(.is-admin) #btnClear{display:none}
+#mAuth{background:#f4f5f7;z-index:90} #mAuth .mbox p{line-height:1.6}
+#memTable select{font:inherit;padding:3px}
+
+/* กรรมการคัดผลงานประจำห้อง */
+.jed{display:flex;flex-wrap:wrap;gap:4px;align-items:center;flex-basis:100%;font-size:12px}
+.jed .jl{color:#92400e;font-weight:600;white-space:nowrap}
+.jc{display:inline-flex;align-items:center;gap:3px;background:#fef3c7;border:1px solid #fcd34d;color:#78350f;border-radius:999px;padding:0 4px 0 9px;white-space:nowrap}
+.jc b{font-weight:400;cursor:pointer;color:#b45309;border-radius:999px;padding:0 4px}
+.jc b:hover{background:#fde68a;color:var(--bad)}
+.jin{width:190px;height:24px;font-size:12px;border-style:dashed}
+.jin:focus{border-style:solid}
+.jst{color:#d97706;font-size:11px;flex:0 0 auto}
+.jtag{font-size:10.5px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:4px;padding:0 5px;white-space:nowrap}
+.tg.jd{background:#fef3c7;color:#92400e;font-weight:600}
+
+/* แท็บมุมมอง */
+.vtab{display:inline-flex;background:var(--line2);border-radius:9px;padding:3px;gap:2px}
+.vtab button{border:0;background:transparent;padding:4px 12px;border-radius:7px;font-weight:600;color:var(--mute)}
+.vtab button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px #0002}
+body.view-report header>:not(h1):not(.vtab){display:none}
+body.view-report #health,body.view-report main{display:none}
+#report{display:none;flex:1;min-height:0;grid-template-columns:350px 1fr}
+body.view-report #report{display:grid}
+.rset{background:#fff;border-right:1px solid var(--line);overflow:auto;padding:14px 16px 30px}
+.rset h3{margin:0 0 10px;font-size:15px}
+.rset h4{margin:18px 0 6px;font-size:13px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+.rset label.ck{display:flex;gap:7px;align-items:flex-start;padding:4px 0;cursor:pointer;line-height:1.4}
+.rset label.ck input{margin-top:3px}
+.rset .fld{display:block;margin:6px 0}
+.rset .fld span{display:block;font-size:12px;color:var(--mute);margin-bottom:2px}
+.rset .fld input{width:100%}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;padding:7px 6px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--ink);color:#fff}
+.rbig{width:100%;padding:9px;font-weight:600;margin-top:4px}
+.rroom{border:1px solid var(--line);border-left:5px solid var(--rc);border-radius:10px;padding:8px 10px;margin-top:8px}
+.rroom.off{opacity:.55}
+.rroom .rrh{display:flex;align-items:center;gap:6px}
+.rroom .rrh b{flex:1}
+.rroom .rrh button{padding:2px 8px;font-size:12px}
+.rroom .fld input{font-size:12px}
+.rroom .jed{margin-top:6px}
+.rroom .jin{width:100%}
+.hint{font-size:11.5px;color:var(--mute);line-height:1.5}
+.hint code{background:var(--line2);border-radius:4px;padding:0 4px}
+.rprev{overflow:auto;background:#d9dce1;padding:0 22px 22px}
+.rtop{position:sticky;top:0;z-index:5;background:#d9dce1;padding:10px 0 12px;margin-bottom:6px;box-shadow:0 6px 8px -8px #0004}
+.rtools{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;white-space:nowrap;overflow-x:auto;max-width:1100px;margin:0 auto 8px;font-size:12.5px}
+.rtools button{padding:3px 10px}
+.rtools button.on{background:#16a34a;border-color:#16a34a;color:#fff}
+.rtools .rtm{color:var(--mute)}
+.rcode{display:inline-flex;align-items:center;gap:5px;color:#334155}
+.seg.sm{display:inline-flex;background:#fff}
+.seg.sm button{padding:2px 9px;font-size:12px}
+.rtools .rhint{color:#475569;margin-left:auto}
+.pri-sw{display:inline-block;width:18px;height:9px;background:#dbeafe;border:1px solid #93c5fd;vertical-align:0}
+.rwrap{zoom:var(--rz,.8);width:297mm;margin:0 auto;padding:0 9mm}
+.ruler{position:relative;height:40px;background:#fff;border:1px solid #94a3b8;border-radius:3px;user-select:none}
+.rtk i{position:absolute;bottom:0;width:1px;height:6px;background:#64748b}
+.rtk i.b{height:11px}
+.rtk em{position:absolute;bottom:11px;left:0;transform:translateX(-50%);font-style:normal;font-size:10px;color:#475569}
+.rseg{position:absolute;top:0;height:22px;border-right:0;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:default}
+.rseg span{font-size:11px;white-space:nowrap;color:#334155}
+.rseg span b{font-weight:600;color:#0f172a}
+.rseg.pri{background:#dbeafe}
+.rseg:not(.pri){background:#f8fafc}
+.rmk{position:absolute;top:-2px;bottom:-2px;width:14px;margin-left:-7px;cursor:col-resize;z-index:2}
+.rmk::before{content:"";position:absolute;left:6px;top:0;bottom:0;width:2px;background:#2563eb}
+.rmk::after{content:"";position:absolute;left:1px;top:-1px;border:6px solid transparent;border-top:8px solid #2563eb}
+.rmk:hover::before,body.colresize .rmk::before{background:#f59e0b}
+.fitm td,.fitm .cm{white-space:nowrap} .fitm th{white-space:normal}
+.cws{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-bottom:4px}
+.cw{display:flex;align-items:center;gap:4px;font-size:12px}
+.cw span{flex:1;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cw input{width:58px;text-align:right;padding:2px 5px}
+body.colresize,body.colresize *{cursor:col-resize!important;user-select:none}
+#rpMeasure{position:absolute;left:-10000px;top:0;visibility:hidden;pointer-events:none}
+.pages{zoom:var(--rz,.8)}
+@media print{
+  html,body{height:auto;overflow:visible;display:block;background:#fff}
+  header,#health,main,.rset,.toast,#dd,.modal,#rpMeasure{display:none!important}
+  #report{display:block!important}
+  .rprev{padding:0;background:none;overflow:visible}
+  .rtop{display:none!important}
+}
+</style>
+<style id="rpcss">
+/* ====== หน้ารายงาน: 1 .page = กระดาษ A4 แนวนอน 1 แผ่น ====== */
+.page{width:297mm;height:210mm;margin:0 auto 22px;background:#fff;box-shadow:0 4px 22px #0003;padding:9mm;position:relative;overflow:hidden;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page table{width:100%;border-collapse:collapse;table-layout:fixed}
+.page thead{display:table-header-group}
+.page tbody{break-inside:avoid;page-break-inside:avoid}
+.page .pin{position:relative}
+.page th{position:relative}
+.page .cr{position:absolute;top:0;bottom:0;right:-5px;width:9px;cursor:col-resize;z-index:3}
+.page .cr:hover,body.colresize .cr{background:linear-gradient(90deg,transparent 3px,#2563eb 3px,#2563eb 6px,transparent 6px)}
+.page .pno{position:absolute;right:9mm;bottom:3mm;font-size:8pt;color:#94a3b8}
+#rprev td.co{cursor:text}
+#rprev td.co:hover{outline:2px dashed #60a5fa;outline-offset:-3px}
+#rprev td.co.edited{box-shadow:inset 3px 0 0 #f59e0b}
+@media print{#rprev td.co.edited{box-shadow:none}}
+.page .na{color:#999}
+.page .rfoot{margin-top:8px;font-size:10pt;color:#444}
+/* ขาวดำ: ตามแบบฟอร์ม pdf */
+.page.bw{font-family:"Sarabun","TH Sarabun New","Tahoma",sans-serif;font-size:12.5pt;line-height:1.35}
+.bw .rhd{text-align:center;font-weight:700;font-size:15.5pt;line-height:1.4;margin-bottom:12px}
+.bw th,.bw td{border:1px solid #000;padding:5px 6px;vertical-align:top;word-wrap:break-word}
+.bw th{font-weight:400;text-align:center;vertical-align:middle;padding:16px 6px}
+.bw tbody td{border-top:0;border-bottom:0}
+.bw tbody tr:first-child td{border-top:1px solid #000}
+.bw tbody tr:last-child td{border-bottom:1px solid #000}
+.bw td.tm,.bw td.cd{text-align:center;white-space:nowrap}
+.bw tbody tr+tr td{padding-top:14px}
+.bw .jst{color:#000;font-size:10pt;margin-left:2px}
+.bw .brow td{text-align:center;font-style:italic;padding:4px}
+.bw .md,.bw .mjs{display:none}
+.bw td.co b{font-weight:400}
+/* สี */
+.page.color{font-family:"IBM Plex Sans Thai",system-ui,sans-serif;font-size:10.5pt;line-height:1.4;color:#1e293b}
+.color .chd{display:flex;border-radius:12px;overflow:hidden;background:var(--ac);color:#fff;margin-bottom:8px}
+.color .cht{flex:1;padding:11px 18px}
+.color .t1{font-size:15pt;font-weight:700;line-height:1.3}
+.color .t2,.color .t3{font-size:11pt;opacity:.93}
+.color .crm{background:#ffffff24;padding:10px 20px;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;text-align:right;min-width:180px}
+.color .crm b{font-size:17pt;line-height:1.2}
+.color .crm small{opacity:.88;font-size:9.5pt}
+.color .cjd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:7px 12px;border:1px solid #fcd34d;background:#fffbeb;border-radius:10px;margin-bottom:10px}
+.color .cjd .lb{font-weight:700;color:#92400e;margin-right:4px}
+.color .cjd .pill{background:#fff;border:1px solid #fcd34d;border-radius:999px;padding:1px 11px}
+.color table{border:1px solid #cbd5e1}
+.color th{background:var(--ac);color:#fff;font-weight:600;text-align:left;padding:8px 8px;font-size:10pt;border-right:1px solid #ffffff33}
+.color td{padding:5px 8px;vertical-align:top;border-top:1px solid #cbd5e1;word-wrap:break-word}
+.color tbody tr+tr td{border-top:1px dashed #e2e8f0}
+.color tbody.g:nth-of-type(odd) td{background:var(--zb)}
+.color td.tm{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap;color:var(--ac)}
+.color td.cd{font-variant-numeric:tabular-nums;color:#475569}
+.color td.co b{font-weight:600}
+.color td.co small,.bw td.co small{display:block;color:#64748b;font-size:9pt}
+td.nm .sc{display:block;font-size:.85em;color:#475569;font-variant-numeric:tabular-nums}
+.bw td.nm .sc{color:#000}
+.color td.av{font-weight:600}
+.color .md{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.color .mjs{font-size:8.5pt;color:#64748b;margin-left:4px}
+.color .jst{color:#d97706;margin-left:3px}
+.color .brow td{background:repeating-linear-gradient(135deg,#f1f5f9 0 8px,#e9edf2 8px 16px);text-align:center;color:#475569;font-weight:600;padding:4px}
+.color .rfoot{color:#92400e}
+@media print{
+  @page{size:A4 landscape;margin:9mm}
+  .pages{zoom:1!important}
+  .page{box-shadow:none;margin:0;padding:0;width:auto;height:auto;overflow:visible;break-after:page;page-break-after:always}
+  .page:last-child{break-after:auto;page-break-after:auto}
+  .page .pno,.page .cr{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎓 จัดตารางนำเสนอสหกิจศึกษา</h1>
+  <div class="vtab"><button data-view="plan">🗂 จัดตาราง</button><button data-view="report">📄 รายงาน</button></div>
+  <button class="primary" id="btnImport">⬇ นำเข้าจาก Excel</button>
+  <div class="set" title="เวลานำเสนอ = ภาพรวมสถานประกอบการ + (จำนวนนิสิต × เวลาต่อคน)">
+    ⏱ ภาพรวม <input class="num" id="setG"> + ต่อคน <input class="num" id="setP"> นาที
+  </div>
+  <div class="set">🚪 จำนวนห้อง <input class="num" id="setRooms" type="number" min="1" max="12"></div>
+  <div class="set" title="ห้องต่างกัน: ว่างไม่เกินกี่นาทีจึงยังถือว่าใกล้กัน (สีเหลือง) ถ้าเกินเป็นสีแดง">
+    ⚠ เว้นต่างห้องได้ไม่เกิน <input class="num" id="setGap"> นาที
+  </div>
+  <div class="spacer"></div>
+  <span id="who"></span>
+  <button id="btnAuto" title="แจกสถานประกอบการที่รอจัดลงห้อง โดยรวมกลุ่มที่อาจารย์นิเทศก์เดียวกันไว้ห้องเดียวกัน">⚡ แจกลงห้อง</button>
+  <button id="btnFill" title="เติมกรรมการที่ยังว่าง โดยเลือกอาจารย์ที่อยู่ห้องเดียวกันช่วงติดกัน ไม่ชนเวลา และภาระน้อย">✨ เติมกรรมการที่ว่าง</button>
+  <button id="btnTeach">👩‍🏫 จัดการอาจารย์</button>
+  <button id="btnExport">📋 คัดลอกตาราง</button>
+  <button class="ghost" id="btnDemo" title="นิสิต/สถานประกอบการสมมติ + รายชื่ออาจารย์จากระบบจัดตารางเรียน">ข้อมูลจำลอง</button>
+  <button class="ghost" id="btnClear">ล้าง</button>
+</header>
+<div class="health" id="health"></div>
+<main>
+  <aside id="pool"></aside>
+  <section id="board"></section>
+  <aside id="tpanel"></aside>
+</main>
+<section id="report"><aside class="rset" id="rset"></aside><div class="rprev" id="rprev"></div></section>
+<datalist id="tList"></datalist>
+<div id="rpMeasure"></div>
+<style>
+#coEd{position:fixed;z-index:80;width:380px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 34px #0003;padding:10px}
+#coEd .ceh{font-weight:600;margin-bottom:6px}
+#coEd .ceh small{display:block;font-weight:400}
+#coEd textarea{width:100%;font:inherit;font-size:13px;line-height:1.5;resize:vertical}
+#coEd .cef{display:flex;gap:6px;margin-top:8px;align-items:center}
+#coEd .cef button{padding:4px 10px;font-size:12px}
+#coEd button:disabled{opacity:.4;cursor:default}
+</style>
+<div id="dd"></div>
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="mAuth"><div class="mbox" id="authBox" style="width:min(440px,94vw)"></div></div>
+<div class="modal" id="mMem"><div class="mbox" style="width:min(620px,94vw)">
+  <h3>👥 ผู้มีสิทธิ์ใช้งาน</h3>
+  <small>เฉพาะอีเมลในรายการนี้ที่เข้าสู่ระบบแล้วจะเห็นและแก้ไขตารางได้ · ผู้ดูแล (admin) เพิ่ม/ลบ/เปลี่ยนสิทธิ์ได้</small>
+  <div class="tadd"><input id="memEmail" type="email" placeholder="อีเมล เช่น name@nu.ac.th" style="flex:1"><select id="memRole"><option value="editor">ผู้แก้ไข</option><option value="admin">ผู้ดูแล (admin)</option></select><button class="primary" id="memAdd">+ เพิ่ม</button></div>
+  <div class="prev" style="max-height:50vh"><table id="memTable"></table></div>
+  <div class="mfoot"><button class="primary" id="memClose">เสร็จ</button></div></div></div>
+<div class="modal" id="mTeach">
+  <div class="mbox">
+    <h3>จัดการรายชื่ออาจารย์</h3>
+    <small>แก้ชื่อในตารางได้ทันที — ชื่อที่แก้จะเปลี่ยนทุกที่ที่อาจารย์ท่านนั้นเป็นนิเทศก์/กรรมการ · ลบได้เฉพาะอาจารย์ที่ไม่ได้เป็นนิเทศก์ของนิสิต</small>
+    <div class="tadd">
+      <input id="tNew" placeholder="ชื่อ-นามสกุล เช่น ผศ.ดร.สมชาย ใจดี">
+      <input id="tNewBr" list="brList" placeholder="สาขา">
+      <button class="primary" id="tAdd">+ เพิ่มอาจารย์</button>
+      <input id="tQ" placeholder="🔍 ค้นหา">
+    </div>
+    <datalist id="brList"><option value="คณิต"><option value="สถิติ"><option value="วิทยาการข้อมูล"></datalist>
+    <div class="prev" style="max-height:58vh"><table id="tTable"></table></div>
+    <div class="mfoot"><span class="info" id="tInfo"></span><button class="primary" id="tClose">เสร็จ</button></div>
+  </div>
+</div>
+
+<div class="modal" id="mImport">
+  <div class="mbox">
+    <h3>นำเข้าข้อมูลนิสิต</h3>
+    <small>คัดลอกแถวจาก Excel (รวมหัวตารางได้) แล้ววางในช่องด้านล่าง — คอลัมน์: สถานประกอบการ · จังหวัด · รหัสนิสิต · ชื่อ-นามสกุล · สาขาวิชา · อาจารย์นิเทศก์ (ถ้ามีหัวตาราง ระบบจะจับคอลัมน์ให้เอง, ช่องสถานประกอบการที่ merge ไว้จะเติมให้อัตโนมัติ)</small>
+    <div class="mgrid">
+      <div><label>ข้อมูลนิสิต (วางจาก Excel)</label><textarea id="taStu" placeholder="สถานประกอบการ	จังหวัด	รหัสนิสิต	ชื่อ-นามสกุล	สาขาวิชา	อาจารย์นิเทศก์"></textarea></div>
+      <div><label>อาจารย์ท่านอื่นที่เป็นกรรมการได้ <small>(บรรทัดละ 1 ชื่อ)</small></label><textarea id="taT" placeholder="ผศ.ดร.xxxx&#10;อ.ดร.yyyy"></textarea></div>
+    </div>
+    <div class="prev" id="prev"><div class="empty" style="border:0">วางข้อมูลเพื่อดูตัวอย่าง</div></div>
+    <div class="mfoot"><span class="info" id="prevInfo"></span><button id="mCancel">ยกเลิก</button><button class="primary" id="mOk">นำเข้า (แทนที่ข้อมูลเดิม)</button></div>
+  </div>
+</div>
+
+<script>
+/* ===================== helpers ===================== */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let uidN=Math.floor(Math.random()*1e6); const uid=p=>p+(uidN++).toString(36);
+const toMin=s=>{const m=String(s||'').trim().match(/^(\d{1,2})[:.]?(\d{2})$/); return m? (+m[1])*60+(+m[2]) : null};
+const fmt=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const normT=s=>{const m=toMin(s); return m==null?null:fmt(m)};
+const ROOM_COLORS=['#475569','#a16207','#4d7c0f','#7c2d12','#1e293b','#9f1239','#57534e','#854d0e','#3f6212','#713f12','#334155','#78350f'];
+const letter=i=>String.fromCharCode(65+i);
+const norm=s=>String(s||'').toLowerCase().replace(/\s+/g,'');
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200)}
+
+/* ===================== state ===================== */
+const KEY='coop-schedule-v1';
+// มี config.js ที่ใส่ supabaseUrl + supabaseAnonKey = ออนไลน์ (เข้าสู่ระบบ + บันทึกร่วมกัน) · ไม่มี = ทดสอบแบบ offline ในเบราว์เซอร์
+const CFG=window.COOP_CONFIG||{}; const CLOUD=!!(CFG.supabaseUrl&&CFG.supabaseAnonKey&&window.supabase);
+if(CLOUD) document.documentElement.classList.add('cloud');
+const mkRoom=i=>({id:uid('r'),name:'ห้อง '+letter(i),start:'09:00',items:[]});
+function blank(){return {G:10,P:5,gapMin:20,rooms:[0,1,2].map(mkRoom),companies:{},students:{},breaks:{},teachers:[],tbranch:{},pool:[]}}
+let S, firstOpen=false;
+if(!CLOUD){try{const raw=localStorage.getItem(KEY); firstOpen=!raw; S=JSON.parse(raw)}catch(e){firstOpen=true}}
+if(!S||!S.rooms) S=blank();
+S.tbranch=S.tbranch||{};
+function save(){
+  if(CLOUD){try{localStorage.setItem('coop-ui-v1',JSON.stringify(S.ui||{}))}catch(e){} cloudQueue(); return}
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+}
+let focusName=null, hoverName=null, sortMode='problem', poolQ='', poolMj='', tQ='', tBr='';
+const MAJORS=['คณิตศาสตร์','สถิติ','วิทยาการข้อมูล'];
+const MJ_SHORT={'คณิตศาสตร์':'คณิต','สถิติ':'สถิติ','วิทยาการข้อมูล':'วิทย์ข้อมูล'};
+function normMajor(m){m=String(m||'').trim(); if(!m)return ''; if(/คณิต|math/i.test(m))return 'คณิตศาสตร์'; if(/วิทยาการข้อมูล|ข้อมูล|data/i.test(m))return 'วิทยาการข้อมูล'; if(/สถิติ|stat/i.test(m))return 'สถิติ'; return m}
+const mjIdx=m=>{const i=MAJORS.indexOf(m); return i<0?3:i};
+const mjBar=ms=>{const u=[...new Set(ms)]; const c=u.map(m=>`var(--m${mjIdx(m)})`);
+  return `<span class="mjbar" title="${esc(u.join(', '))}" style="background:${c.length>1?`linear-gradient(${c.map((x,i)=>`${x} ${i/c.length*100}% ${(i+1)/c.length*100}%`).join(',')})`:c[0]||'var(--m3)'}"></span>`};
+const mjTag=m=>m?`<span class="mj m${MAJORS.indexOf(m)<0?3:MAJORS.indexOf(m)}" title="${esc(m)}">${esc(MJ_SHORT[m]||m)}</span>`:'';
+let R; // computed
+
+/* ===================== compute ===================== */
+const SEV_RANK={conf:0,bad:1,warn:2,ok:3,single:4};
+function compute(){
+  const C={},B={};
+  S.rooms.forEach((r,ri)=>{
+    let t=toMin(r.start)??540, idx=0;
+    for(const it of r.items){
+      if(it.k==='c'){
+        const c=S.companies[it.id]; const n=c.students.length;
+        const st=t, en=t+S.G+n*S.P, stu={};
+        c.students.forEach((sid,i)=>stu[sid]={start:st+S.G+i*S.P,end:st+S.G+(i+1)*S.P});
+        C[it.id]={room:r.id,ri,idx:idx++,start:st,end:en,stu}; t=en;
+      }else{
+        const b=S.breaks[it.id]; const res=toMin(b.resume);
+        const to=res==null? t+60 : res;
+        B[it.id]={from:t,to:Math.max(to,t),bad:to<t,ri}; t=Math.max(to,t);
+      }
+    }
+    r._end=t; r._count=idx;
+  });
+  // teachers
+  const T={};
+  const get=n=>T[n]||(T[n]={name:n,load:0,adv:0,ext:0,blocks:[],bset:{},sevBy:{},trans:[]});
+  S.teachers.forEach(get); S.rooms.forEach(r=>(r.judges||[]).forEach(get));
+  for(const sid in S.students){
+    const s=S.students[sid];
+    [['advisor',1],['c2',0],['c3',0]].forEach(([k,isAdv])=>{
+      const n=s[k]; if(!n) return; const t=get(n); t.load++; isAdv?t.adv++:t.ext++;
+      const cc=C[s.cid]; if(cc && !t.bset[s.cid]){t.bset[s.cid]=1;t.blocks.push({cid:s.cid,...cc})}
+    });
+  }
+  const sevGap=(a,b)=>{
+    if(b.start<a.end) return 'conf';
+    if(a.room===b.room){const sk=b.idx-a.idx-1; return sk<=0?'ok':sk===1?'warn':'bad'}
+    // ไม่นับเวลาพักของห้องต้นทาง/ปลายทางเป็นช่วงว่าง
+    const ov=ri=>Object.values(B).filter(x=>x.ri===ri).reduce((s,x)=>s+Math.max(0,Math.min(b.start,x.to)-Math.max(a.end,x.from)),0);
+    const g=b.start-a.end-Math.max(ov(a.ri),ov(b.ri)); return g<=0?'ok':g<=S.gapMin?'warn':'bad';
+  };
+  for(const n in T){
+    const t=T[n]; t.blocks.sort((a,b)=>a.start-b.start||a.ri-b.ri);
+    const bs=t.blocks; const conf=new Set();
+    // conflict check all pairs (overlap)
+    for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){ if(bs[j].start<bs[i].end && bs[i].start<bs[j].end){conf.add(bs[i].cid);conf.add(bs[j].cid)} }
+    for(let i=1;i<bs.length;i++){ const sv=sevGap(bs[i-1],bs[i]); t.trans.push({a:bs[i-1],b:bs[i],sev:sv}); }
+    bs.forEach((b,i)=>{
+      if(conf.has(b.cid)){t.sevBy[b.cid]='conf';return}
+      const adj=[]; if(i>0)adj.push(t.trans[i-1].sev); if(i<bs.length-1)adj.push(t.trans[i].sev);
+      const adj2=adj.filter(x=>x!=='conf');
+      t.sevBy[b.cid]= !adj2.length? (bs.length===1?'single':'ok') : adj2.sort((x,y)=>SEV_RANK[y]-SEV_RANK[x])[0];
+    });
+    t.conf=conf.size; t.warn=t.trans.filter(x=>x.sev==='warn').length; t.bad=t.trans.filter(x=>x.sev==='bad').length;
+    t.sessions=bs.length? 1+t.bad : 0;
+  }
+  const loads=Object.values(T).map(t=>t.load); const avg=loads.length? loads.reduce((a,b)=>a+b,0)/loads.length : 0;
+  const maxLoad=Math.max(1,...loads);
+  const lc=l=> l===0?'zero': l<avg*0.75?'low': l>avg*1.25?'high':'mid';
+  const names=Object.keys(T).sort((a,b)=>a.localeCompare(b,'th'));
+  const TID={}; names.forEach((n,i)=>TID[n]='t'+i);
+  // time range
+  let tMin=Infinity,tMax=-Infinity; S.rooms.forEach(r=>{const s=toMin(r.start)??540; tMin=Math.min(tMin,s); tMax=Math.max(tMax,r._end)});
+  if(!isFinite(tMin)){tMin=540;tMax=720}
+  tMin=Math.floor(tMin/60)*60; tMax=Math.max(tMin+120,Math.ceil(tMax/60)*60);
+  // ชื่อที่แสดง = ชื่อต้น (ถ้าชื่อซ้ำกัน เติมอักษรแรกของนามสกุล)
+  const fc={}; names.forEach(n=>{const f=firstName(n); fc[f]=(fc[f]||0)+1});
+  const disp={}; names.forEach(n=>{const f=firstName(n); disp[n]=fc[f]>1? f+' '+(stripTitle(n).split(/\s+/)[1]||'').slice(0,1)+'.' : f});
+  const JR={}; S.rooms.forEach((r,ri)=>(r.judges||[]).forEach(n=>(JR[n]||(JR[n]=[])).push(letter(ri))));
+  R={C,B,T,avg,maxLoad,lc,TID,names,tMin,tMax,disp,JR};
+}
+
+/* candidate info for picker / auto-fill */
+function candInfo(name,sid,key){
+  const s=S.students[sid], c=R.C[s.cid], t=R.T[name];
+  const dup=['advisor','c2','c3'].some(k=>k!==key && s[k]===name);
+  let conflict=false, adj=false, inGroup=false;
+  if(c&&t){
+    for(const b of t.blocks){
+      if(b.cid===s.cid){ // already in this company via another student?
+        inGroup = S.companies[s.cid].students.some(x=>x!==sid && ['advisor','c2','c3'].some(k=>S.students[x][k]===name)); continue;
+      }
+      if(b.start<c.end && c.start<b.end) conflict=true;
+      if(b.room===c.room && Math.abs(b.idx-c.idx)===1) adj=true;
+    }
+  }
+  const judge=!!(c&&isJudge(name,c.ri));
+  return {name,dup,conflict,adj,inGroup,judge,load:t?t.load:0};
+}
+function allTeacherNames(){return R.names}
+const isJudge=(n,ri)=>!!(S.rooms[ri]&&(S.rooms[ri].judges||[]).includes(n));
+
+/* ===================== render ===================== */
+function render(){
+  compute();
+  $('#setG').value=S.G; $('#setP').value=S.P; $('#setRooms').value=S.rooms.length; $('#setGap').value=S.gapMin;
+  const view=UI().view||'plan'; document.body.classList.toggle('view-report',view==='report');
+  $$('.vtab button').forEach(b=>b.classList.toggle('on',b.dataset.view===view));
+  $('#tList').innerHTML=R.names.map(n=>`<option value="${esc(n)}">`).join('');
+  renderHealth(); renderPool(); renderBoard(); renderTeachers(); bindSortables(); applyFocus();
+  if(view==='report') renderReport();
+}
+function commit(){save();render()}
+
+function renderHealth(){
+  const stu=Object.keys(S.students).length, cos=Object.keys(S.companies).length;
+  let missing=0,dup=0; for(const id in S.students){const s=S.students[id]; if(!s.c2)missing++; if(!s.c3)missing++; if(s.c2&&(s.c2===s.advisor||s.c2===s.c3)||s.c3&&s.c3===s.advisor)dup++}
+  const ts=Object.values(R.T); const conf=ts.filter(t=>t.conf).length, bad=ts.reduce((a,t)=>a+t.bad,0), warn=ts.reduce((a,t)=>a+t.warn,0);
+  const brkBad=Object.values(R.B).filter(b=>b.bad).length;
+  const hc=(cls,label,v)=>`<span class="hc ${cls}">${label} <b>${v}</b></span>`;
+  $('#health').innerHTML=
+    (focusName?`<span class="fbar">🔍 ${esc(stripTitle(focusName))} · กรรมการ ${R.T[focusName]?.load||0} นิสิต <button data-unpin="1">✕ ยกเลิก</button></span>`:'')+hc('', 'นิสิต',stu)+hc('','สถานประกอบการ',cos)+
+    hc(S.pool.length?'warn':'ok','รอจัดห้อง',S.pool.length)+
+    hc(missing?'warn':'ok','ช่องกรรมการว่าง',missing)+
+    (dup?hc('bad','กรรมการซ้ำในนิสิตคนเดียว',dup):'')+
+    hc(conf?'bad':'ok','อาจารย์ชนเวลา',conf)+
+    hc(bad?'bad':'ok','เว้นห่างมาก',bad)+
+    hc(warn?'warn':'ok','เว้น 1 กลุ่ม',warn)+
+    (brkBad?hc('bad','เวลาพักผิด',brkBad):'')+
+    `<span class="legend">
+      <span class="lg"><i class="sw" style="background:var(--ok-bg);border-color:var(--ok)"></i>ต่อเนื่อง</span>
+      <span class="lg"><i class="sw" style="background:var(--warn-bg);border-color:var(--warn)"></i>เว้น 1 กลุ่ม</span>
+      <span class="lg"><i class="sw" style="background:var(--bad-bg);border-color:var(--bad)"></i>เว้นห่างมาก</span>
+      <span class="lg"><i class="sw" style="background:repeating-linear-gradient(135deg,#fde2e2 0 3px,#fbcaca 3px 6px);border-color:var(--bad)"></i>ชนเวลา</span>
+      <span class="lg"><i class="sw" style="background:var(--single-bg);border-color:var(--single)"></i>ฟังกลุ่มเดียว</span>
+    </span>`;
+}
+
+function companyTids(cid){
+  const set=new Set(); for(const sid of S.companies[cid].students){const s=S.students[sid]; ['advisor','c2','c3'].forEach(k=>s[k]&&set.add(R.TID[s[k]]))} return [...set].join(' ');
+}
+
+function renderPool(){
+  const el=$('#pool'); const ui=UI();
+  document.body.classList.toggle('pool-closed',ui.pool===false);
+  if(ui.pool===false){
+    const mixed=S.pool.filter(cid=>new Set(S.companies[cid].students.map(x=>S.students[x].major)).size>1).length;
+    el.innerHTML=`<div class="tp-mini" data-poolopen="1" title="แสดงแถบรอจัดห้อง"><span>›</span><span class="vt">รอจัดห้อง (${S.pool.length})</span>
+      ${S.pool.length?`<span class="bdg" style="background:var(--warn-bg);color:var(--warn)" title="สถานประกอบการรอจัด">${S.pool.length}</span>`:`<span class="bdg" style="background:var(--ok-bg);color:var(--ok)" title="จัดครบแล้ว">✓</span>`}
+      ${mixed?`<span class="bdg" style="background:var(--line2);color:var(--mute)" title="มีหลายสาขา">${mixed}</span>`:''}</div>`;
+    el.onclick=e=>{if(e.target.closest('[data-poolopen]')){UI().pool=true;commit()}};
+    return;
+  }
+  el.onclick=e=>{if(e.target.closest('[data-poolclose]')){UI().pool=false;commit()}};
+  const q=norm(poolQ);
+  el.innerHTML=`<div class="ph"><h2>รอจัดห้อง <span class="cnt">${S.pool.length}</span><span class="spacer" style="flex:1"></span><button class="ghost" data-poolclose="1" title="ซ่อนแถบรอจัดห้อง">‹</button></h2>
+    <input class="search" id="poolQ" placeholder="ค้นหา สถานประกอบการ / นิสิต / อาจารย์" value="${esc(poolQ)}">
+    <div class="mjf"><button data-mj="" class="${poolMj?'':'on'}">ทุกสาขา</button>${MAJORS.map(m=>`<button data-mj="${m}" class="${poolMj===m?'on':''}"><i class="d" style="background:var(--m${mjIdx(m)})"></i>${MJ_SHORT[m]} ${Object.values(S.students).filter(s=>s.major===m&&S.pool.includes(s.cid)).length}</button>`).join('')}</div>
+    <small style="display:block;margin-top:6px">ลาก ⋮⋮ ไปวางในห้อง</small></div>
+    <div class="plist" data-room="pool">${S.pool.map(cid=>{
+      const c=S.companies[cid]; const ss=c.students.map(x=>S.students[x]);
+      const hay=norm(c.name+c.province+ss.map(s=>s.name+s.code+s.advisor+s.major).join('')); const hide=(q&&!hay.includes(q))||(poolMj&&!ss.some(s=>s.major===poolMj));
+      return `<div class="pc" data-kind="c" data-id="${cid}" data-tids="${companyTids(cid)}" ${hide?'style="display:none"':''}>
+        ${mjBar(ss.map(s=>s.major))}<span class="handle">⋮⋮</span><div class="ptxt"><b>${esc(c.name)}${partTag(cid)}</b>
+        <div class="pst">${esc(c.province)} · ${ss.length} คน · ${S.G+ss.length*S.P} นาที</div><div class="pst">${[...new Set(ss.map(s=>s.major))].map(mjTag).join('')}</div>
+        ${new Set(ss.map(s=>s.major)).size>1?`<button class="ghost" data-splitmj="${cid}" style="font-size:11.5px;padding:1px 6px;margin-top:2px" title="แยกนิสิตต่างสาขาเป็นการ์ดแยก">✂ แยกตามสาขา</button>`:''}<div class="advs">${[...new Set(ss.map(s=>s.advisor).filter(Boolean))].map(a=>`<span title="อาจารย์นิเทศก์: ${esc(a)}">${esc(dn(a))}</span>`).join('')}</div>
+        <div class="proom"><input list="roomList" data-proom="${cid}" placeholder="🚪 ห้อง… (พิมพ์ A หรือ B3)" title="พิมพ์ตัวอักษรห้อง/ชื่อห้อง หรือเลือกจากรายการ แล้วกด Enter · ใส่เลขต่อท้ายเพื่อกำหนดลำดับ เช่น B3"></div></div></div>`}).join('')}
+      <datalist id="roomList">${S.rooms.map((r,i)=>`<option value="${letter(i)} · ${esc(r.name)}">${r._count} สถานประกอบการ · สิ้นสุด ${fmt(r._end)}</option>`).join('')}</datalist>
+      ${S.pool.length?'':'<div class="empty">ไม่มีสถานประกอบการรอจัด<br>ลากกลับมาวางที่นี่ได้</div>'}</div>`;
+  $$('.mjf [data-mj]',el).forEach(b=>b.onclick=()=>{poolMj=b.dataset.mj;renderPool();bindSortables();applyFocus()});
+  $$('[data-proom]',el).forEach(i=>{
+    i.onchange=()=>assignFromPool(i.dataset.proom,i.value);
+    i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();assignFromPool(i.dataset.proom,i.value)} else if(e.key==='Escape'){i.value='';i.blur()}};
+  });
+  $('#poolQ').oninput=e=>{poolQ=e.target.value; const p=$('#poolQ').selectionStart; renderPool(); bindSortables(); const i=$('#poolQ'); i.focus(); i.setSelectionRange(p,p); applyFocus()};
+}
+
+function chip(name,sid,key,cid){
+  if(!name) return `<div class="slot" data-sid="${sid}" data-k="${key}"><div class="chip add">+ กรรมการ ${key==='c2'?2:3}</div></div>`;
+  const s=S.students[sid];
+  const dup=['advisor','c2','c3'].some(k=>k!==key&&s[k]===name);
+  const sev=dup?'dup':(R.T[name]?.sevBy[cid]||'single');
+  const tip={ok:'ฟังต่อเนื่อง',warn:'เว้นห่าง 1 กลุ่ม/ไม่นาน',bad:'เว้นห่างมาก',conf:'ชนเวลากับห้องอื่น!',single:'ฟังกลุ่มเดียว',dup:'ซ้ำกับกรรมการอื่นของนิสิตคนนี้'}[sev];
+  const load=R.T[name]?.load||0;
+  return `<div class="slot" data-sid="${sid}" data-k="${key}"><div class="chip s-${sev} ${key==='advisor'?'adv':''}" data-tid="${R.TID[name]}" title="${esc(name)}\n${tip} · เป็นกรรมการ ${load} คน">
+    <span class="nm">${esc(dn(name))}</span>${R.C[cid]&&isJudge(name,R.C[cid].ri)?'<span class="jst" title="กรรมการคัดผลงานประจำห้องนี้">★</span>':''}<span class="ld ${R.lc(load)}" title="เป็นกรรมการแล้ว ${load} นิสิต">${load}</span>${key==='advisor'?'<span class="role">นิเทศก์</span>':'<span class="x" data-x="1">✕</span>'}</div></div>`;
+}
+const stripTitle=n=>String(n).replace(/^(ศ\.|รศ\.|ผศ\.|อ\.|อาจารย์|นาย|นางสาว|นาง)?\s*(ดร\.)?\s*/,'').trim();
+const firstName=n=>stripTitle(n).split(/\s+/)[0]||String(n);
+const dn=n=>(R&&R.disp&&R.disp[n])||firstName(n);
+
+function partSibs(cid){const g=S.companies[cid].grp; return g? Object.values(S.companies).filter(x=>x.grp===g).sort((a,b)=>(a.partNo||0)-(b.partNo||0)) : []}
+function whereIs(cid){const ri=S.rooms.findIndex(r=>r.items.some(i=>i.id===cid)); return ri<0?'รอจัด':S.rooms[ri].name}
+function partTag(cid){const sb=partSibs(cid); if(sb.length<2)return '';
+  const k=sb.findIndex(x=>x.id===cid)+1; const others=sb.filter(x=>x.id!==cid).map(x=>whereIs(x.id)).join(', ');
+  return `<span class="part" title="สถานประกอบการนี้ถูกแยก — ส่วนอื่นอยู่ที่: ${esc(others)}">ส่วน ${k}/${sb.length}</span>`}
+function footFor(cid){const c=S.companies[cid]; const majors=new Set(c.students.map(x=>S.students[x].major)); const b=[];
+  if(c.students.length>1) b.push(`<button class="ghost" data-copy="${cid}" title="ใช้กรรมการ 2 และ 3 ของนิสิตคนแรก กับทุกคนในกลุ่ม">⧉ ใช้กรรมการชุดเดียวกันทั้งกลุ่ม</button>`);
+  if(majors.size>1) b.push(`<button class="ghost" data-splitmj="${cid}" title="แยกนิสิตต่างสาขาออกเป็นส่วนใหม่ แล้วนำไปจัดห้องอื่น">✂ แยกตามสาขา</button>`);
+  if(partSibs(cid).length>1) b.push(`<button class="ghost" data-merge="${cid}" title="รวมทุกส่วนกลับเข้ามาที่การ์ดนี้">⇄ รวมส่วนกลับ</button>`);
+  return b.length?`<div class="co-foot">${b.join('')}</div>`:''}
+function dotsFor(cid){
+  return S.companies[cid].students.map(sid=>{const s=S.students[sid];
+    return '<span class="dg">'+['advisor','c2','c3'].map(k=>{const n=s[k];
+      if(!n) return `<i class="dot s-empty" title="${esc(s.name)}: ยังไม่มีกรรมการ"></i>`;
+      const dup=['advisor','c2','c3'].some(x=>x!==k&&s[x]===n);
+      const sev=dup?'dup':(R.T[n]?.sevBy[cid]||'single');
+      return `<i class="dot s-${sev}" data-tid="${R.TID[n]}" title="${esc(s.name)}: ${esc(dn(n))}"></i>`}).join('')+'</span>'}).join('');
+}
+const UI=()=>{const u=S.ui||(S.ui={open:{},tp:true}); u.open=u.open||{}; u.lvl=u.lvl||{}; return u};
+const roomLvl=rid=>{const u=UI(); return u.lvl[rid]??(u.shut&&u.shut[rid]?0:1)};
+// ย้ายสถานประกอบการไปลำดับที่พิมพ์ (นับเฉพาะสถานประกอบการ ไม่นับช่วงพัก) — "3" = ลำดับ 3 ห้องเดิม, "B2" = ห้อง B ลำดับ 2
+// ช่องห้องในแถบรอจัด: "A", "b", "A3", "A · ห้อง 101" (จาก dropdown) หรือชื่อห้อง
+function resolveRoom(val){
+  const v=String(val||'').trim(); if(!v) return null;
+  let m=v.match(/^([A-Za-z])\s*(\d+)?$/); if(m){const ri=m[1].toUpperCase().charCodeAt(0)-65; return S.rooms[ri]?{ri,pos:m[2]?+m[2]:null}:null}
+  m=v.match(/^([A-Za-z])\s*·/); if(m){const ri=m[1].toUpperCase().charCodeAt(0)-65; return S.rooms[ri]?{ri,pos:null}:null}
+  const nv=norm(v); let ri=S.rooms.findIndex(r=>norm(r.name)===nv); if(ri<0) ri=S.rooms.findIndex(r=>norm(r.name).includes(nv));
+  return ri<0?null:{ri,pos:null};
+}
+function assignFromPool(cid,val){
+  if(!String(val||'').trim()) return;
+  const t=resolveRoom(val); if(!t){toast('ไม่พบห้อง "'+val+'" — พิมพ์ A, B, C… หรือเลือกจากรายการ');return}
+  if(!S.pool.includes(cid)) return;
+  S.pool=S.pool.filter(x=>x!==cid);
+  const dst=S.rooms[t.ri], cos=dst.items.filter(i=>i.k==='c'), item={k:'c',id:cid};
+  if(t.pos&&t.pos<=cos.length) dst.items.splice(dst.items.indexOf(cos[Math.max(1,t.pos)-1]),0,item); else dst.items.push(item);
+  if(roomLvl(dst.id)===0) UI().lvl[dst.id]=1;
+  commit(); compute();
+  toast(`ย้าย ${S.companies[cid].name} → ${dst.name} ลำดับ ${R.C[cid].idx+1} (${fmt(R.C[cid].start)})`);
+  const el=document.querySelector(`.co[data-id="${cid}"]`); if(el){el.scrollIntoView({block:'nearest',behavior:'smooth'}); el.animate([{boxShadow:'0 0 0 3px #facc15'},{boxShadow:'0 0 0 0 transparent'}],{duration:1400})}
+  const next=document.querySelector('#pool [data-proom]'); next&&next.focus();
+}
+function moveTo(cid,ri,val){
+  const m=String(val).trim().toUpperCase().match(/^([A-Z])?\s*(\d+)$/);
+  if(!m){toast('พิมพ์ตัวเลขลำดับ เช่น 3 หรือ B2');render();return}
+  const tri=m[1]?m[1].charCodeAt(0)-65:ri;
+  if(!S.rooms[tri]){toast('ไม่มีห้อง '+m[1]);render();return}
+  const src=S.rooms[ri], dst=S.rooms[tri];
+  const from=src.items.findIndex(i=>i.id===cid); const [item]=src.items.splice(from,1);
+  const cos=dst.items.filter(i=>i.k==='c');
+  const n=Math.max(1,Math.min(+m[2],cos.length+1));
+  if(n>cos.length) dst.items.push(item); else dst.items.splice(dst.items.indexOf(cos[n-1]),0,item);
+  commit();
+  const el=document.querySelector(`.co[data-id="${cid}"]`); if(el){el.scrollIntoView({block:'nearest'}); el.animate([{boxShadow:'0 0 0 3px #facc15'},{boxShadow:'0 0 0 0 transparent'}],{duration:1200})}
+}
+function poolByMajor(m){return S.pool.filter(cid=>{const ss=S.companies[cid].students; return ss.length&&ss.every(x=>S.students[x].major===m)})}
+function pullMajor(ri,m){
+  const ids=poolByMajor(m);
+  const mixed=S.pool.filter(cid=>{const ms=new Set(S.companies[cid].students.map(x=>S.students[x].major)); return ms.size>1&&ms.has(m)}).length;
+  if(!ids.length){toast('ไม่มีสถานประกอบการสาขานี้ในช่องรอจัด');return}
+  S.rooms[ri].items.push(...ids.map(id=>({k:'c',id}))); S.pool=S.pool.filter(x=>!ids.includes(x)); commit();
+  toast(`ดึง ${ids.length} สถานประกอบการ สาขา${m} เข้า${S.rooms[ri].name}`+(mixed?` · ข้าม ${mixed} แห่งที่มีหลายสาขา (กด ✂ แยกตามสาขา ที่การ์ดในช่องรอจัดได้)`:''));
+}
+function newPart(cid,sids){
+  const c=S.companies[cid]; if(!c.grp){c.grp=c.id;c.partNo=0}
+  const no=1+Math.max(...Object.values(S.companies).filter(x=>x.grp===c.grp).map(x=>x.partNo||0));
+  const id=uid('c'); S.companies[id]={id,name:c.name,province:c.province,students:sids.slice(),grp:c.grp,partNo:no};
+  c.students=c.students.filter(x=>!sids.includes(x)); sids.forEach(x=>S.students[x].cid=id); S.pool.unshift(id); return id;
+}
+function splitByMajor(cid){
+  const by={}; S.companies[cid].students.forEach(x=>{const m=S.students[x].major||'-';(by[m]||(by[m]=[])).push(x)});
+  const g=Object.values(by); g.slice(1).forEach(x=>newPart(cid,x)); commit();
+  toast(`แยกเป็น ${g.length} ส่วนแล้ว — ส่วนใหม่อยู่ในช่องรอจัด ลากไปห้องที่ต้องการ`);
+}
+function mergeParts(cid){
+  const c=S.companies[cid]; partSibs(cid).filter(x=>x.id!==cid).forEach(x=>{
+    x.students.forEach(sid=>{S.students[sid].cid=cid; c.students.push(sid)});
+    S.rooms.forEach(r=>r.items=r.items.filter(i=>i.id!==x.id)); S.pool=S.pool.filter(i=>i!==x.id);
+    delete S.companies[x.id]; delete UI().open[x.id];
+  });
+  delete c.grp; delete c.partNo; commit(); toast('รวมกลับเป็นการ์ดเดียวแล้ว');
+}
+function renderBoard(){
+  const el=$('#board'); const st=el.scrollTop; const ui=UI();
+  el.innerHTML=S.rooms.map((r,ri)=>{
+    const col=ROOM_COLORS[ri%ROOM_COLORS.length];
+    const items=r.items.map(it=>{
+      if(it.k==='b'){
+        const b=S.breaks[it.id], cb=R.B[it.id];
+        return `<div class="brk ${cb.bad?'bad':''}" data-kind="b" data-id="${it.id}">
+          <span class="handle">⋮⋮</span>☕ <input class="blabel" data-bl="${it.id}" value="${esc(b.label)}">
+          <span class="btime">${fmt(cb.from)}</span> → เริ่มใหม่ <input class="tm" data-br="${it.id}" value="${esc(b.resume||fmt(cb.to))}">
+          <small>(${cb.to-cb.from} นาที)</small><span class="spacer" style="flex:1"></span><button class="ghost" data-delb="${it.id}" title="ลบช่วงพัก">✕</button>
+          ${cb.bad?'<div class="warn">เวลาเริ่มใหม่ต้องไม่ก่อนเวลาที่กลุ่มก่อนหน้าจบ</div>':''}</div>`;
+      }
+      const c=S.companies[it.id], cc=R.C[it.id], open=!!ui.open[it.id];
+      return `<div class="co ${open?'open':''}" data-kind="c" data-id="${it.id}" data-tids="${companyTids(it.id)}">
+        <div class="co-h" data-toggle="${it.id}" title="คลิกเพื่อ${open?'ปิด':'เปิด'}การจัดกรรมการ">
+          ${mjBar(c.students.map(x=>S.students[x].major))}<span class="handle" title="ลากเพื่อย้ายลำดับ/ห้อง">⋮⋮</span><input class="co-no" data-pos="${it.id}" data-ri="${ri}" value="${cc.idx+1}" title="พิมพ์ลำดับใหม่แล้วกด Enter (พิมพ์ B2 = ย้ายไปห้อง B ลำดับ 2)">
+          <span class="co-time">${fmt(cc.start)}–${fmt(cc.end)}</span>
+          <span class="co-t"><b>${esc(c.name)}</b>${partTag(it.id)}<small>${esc(c.province)} · ${c.students.length} คน</small></span>
+          <span class="dots" title="สถานะกรรมการ (นิสิตละ 3 จุด)">${dotsFor(it.id)}</span>
+          <span class="co-act"><button class="ghost" data-back="${it.id}" title="ส่งกลับไปรอจัด">↩</button><button class="tog" tabindex="-1">▾</button></span>
+        </div>
+        ${open?`<div class="co-body"><div class="stus" data-cid="${it.id}">${c.students.map(sid=>{
+          const s=S.students[sid];
+          return `<div class="stu m${mjIdx(s.major)}" data-sid="${sid}"><span class="shandle" title="ลากเพื่อสลับลำดับนิสิต">⋮</span>
+            <div class="st-info"><b>${esc(s.name)}</b>${mjTag(s.major)}</div>
+            <div class="cmt">${chip(s.advisor,sid,'advisor',it.id)}${chip(s.c2,sid,'c2',it.id)}${chip(s.c3,sid,'c3',it.id)}</div>
+            ${c.students.length>1?`<button class="ghost scut" data-splitstu="${sid}" data-cid="${it.id}" title="แยกนิสิตคนนี้ออกเป็นอีกส่วน (ไปที่ช่องรอจัด)">✂</button>`:'<span></span>'}</div>`}).join('')}</div>
+          ${footFor(it.id)}</div>`:''}
+      </div>`;
+    }).join('');
+    const lvl=roomLvl(r.id), shut=lvl===0;
+    const cids=r.items.filter(i=>i.k==='c').map(i=>i.id);
+    const LV=['ซ่อน','สถานประกอบการ','แสดงกรรมการ'];
+    return `<div class="room ${shut?'shut':''}" style="--rc:${col}">
+      <div class="rh"><button class="lvl" data-rlvl="${r.id}" title="กดเพื่อสลับ: ซ่อน → สถานประกอบการ → แสดงกรรมการทั้งห้อง"><i>${[0,1,2].map(k=>`<b class="${k<=lvl&&lvl>0?'on':''}"></b>`).join('')}</i>${LV[lvl]}</button>
+        <span class="rtag">${letter(ri)}</span>
+        <span class="rn-wrap"><input class="rname" data-rn="${ri}" value="${esc(r.name)}" title="คลิกเพื่อแก้ชื่อห้อง"><span class="pen">✎</span></span>
+        <span>เริ่ม <input class="tm" data-rs="${ri}" value="${esc(r.start)}"></span>
+        <span class="meta"><span>สิ้นสุด <b>${fmt(r._end)}</b></span><span>${r._count} สถานประกอบการ · ${cids.reduce((a,id)=>a+S.companies[id].students.length,0)} นิสิต</span><span>${roomMajors(ri)}</span></span>
+        <span class="spacer" style="flex:1"></span>
+        <span class="pull" title="ดึงสถานประกอบการที่นิสิตทุกคนเป็นสาขานั้นจากช่องรอจัดเข้าห้องนี้ (แห่งที่มีหลายสาขาจะไม่ถูกดึง)">ดึงทั้งสาขา ${MAJORS.map(m=>{const n=poolByMajor(m).length;return `<button class="ghost" data-pull="${ri}" data-m="${m}" ${n?'':'disabled'}>${mjTag(m)}${n}</button>`}).join('')}</span>
+        <button class="ghost" data-advsort="${ri}" title="เรียงลำดับใหม่ให้สถานประกอบการที่อาจารย์นิเทศก์คนเดียวกันอยู่ติดกัน (กลุ่มที่ติดกันอยู่แล้วไม่ถูกเปลี่ยน)">⇅ เรียงตามนิเทศก์</button>
+        <button class="ghost" data-addb="${ri}">+ เวลาพัก</button>
+        ${judgesEd(ri,true)}</div>
+      <div class="rlist" data-room="${ri}">${items}</div>
+      ${r.items.length?'':'<div class="empty rempty" style="margin:0 10px 10px">ลากสถานประกอบการมาวางที่นี่</div>'}
+    </div>`;
+  }).join('');
+  el.scrollTop=st;
+}
+
+function renderTeachers(){
+  const el=$('#tpanel'); const st=el.scrollTop; const ui=UI();
+  document.body.classList.toggle('tp-closed',!ui.tp);
+  if(!ui.tp){
+    const all=Object.values(R.T), conf=all.filter(t=>t.conf).length, bad=all.reduce((a,t)=>a+t.bad,0), warn=all.reduce((a,t)=>a+t.warn,0);
+    el.innerHTML=`<div class="tp-mini" data-tpopen="1" title="แสดงแผงอาจารย์"><span>‹</span><span class="vt">อาจารย์ / กรรมการ (${all.length})</span>
+      ${conf?`<span class="bdg" style="background:var(--bad-bg);color:var(--bad)" title="ชนเวลา">${conf}</span>`:''}
+      ${bad?`<span class="bdg" style="background:var(--bad-bg);color:var(--bad)" title="เว้นห่างมาก">${bad}</span>`:''}
+      ${warn?`<span class="bdg" style="background:var(--warn-bg);color:var(--warn)" title="เว้น 1 กลุ่ม">${warn}</span>`:''}</div>`;
+    return;
+  }
+  const span=R.tMax-R.tMin, X=m=>((m-R.tMin)/span*100).toFixed(2)+'%';
+  const allT=Object.values(R.T);
+  const brs=[...new Set(allT.map(t=>S.tbranch[t.name]||'ไม่ระบุ'))].sort((a,b)=>a.localeCompare(b,'th'));
+  const nq=norm(tQ);
+  let ts=allT.filter(t=>(!tBr||(S.tbranch[t.name]||'ไม่ระบุ')===tBr)&&(!nq||norm(t.name).includes(nq)));
+  const prob=t=>t.conf*100+t.bad*10+t.warn;
+  ts.sort(sortMode==='load'?(a,b)=>b.load-a.load||a.name.localeCompare(b.name,'th')
+        :sortMode==='name'?(a,b)=>a.name.localeCompare(b.name,'th')
+        :(a,b)=>prob(b)-prob(a)||b.load-a.load);
+  const ticks=[]; for(let m=R.tMin;m<=R.tMax;m+=60) ticks.push(`<span style="left:${X(m)}">${fmt(m)}</span>`);
+  const roomIdx={}; S.rooms.forEach((r,i)=>roomIdx[r.id]=i);
+  const brkZ=Object.values(R.B).filter(b=>b.to>b.from);
+  el.innerHTML=`<div class="ph"><h2>อาจารย์ / กรรมการ <span class="cnt">${ts.length}${ts.length!==allT.length?'/'+allT.length:''}</span><span class="spacer" style="flex:1"></span><button class="ghost" data-manage="1">✎ จัดการ</button><button class="ghost" data-tpclose="1" title="ซ่อนแผงอาจารย์">›</button></h2>
+    <div class="tfilter"><input id="tSearch" placeholder="🔍 ค้นหาชื่อ / นามสกุล" value="${esc(tQ)}"></div>
+    <div class="tbrf"><button data-tbr="" class="${tBr?'':'on'}">ทุกสาขา</button>${brs.map(b=>`<button data-tbr="${esc(b)}" class="${tBr===b?'on':''}">${esc(b)} ${allT.filter(t=>(S.tbranch[t.name]||'ไม่ระบุ')===b).length}</button>`).join('')}</div>
+    <small style="display:block;margin-top:5px">ค่าเฉลี่ย ${R.avg.toFixed(1)} คน/ท่าน · คลิกชื่อเพื่อไฮไลต์สีเหลืองในตาราง</small>
+    <div class="tbar">เรียง: <button data-sort="problem" class="${sortMode==='problem'?'on':''}">ปัญหาก่อน</button><button data-sort="load" class="${sortMode==='load'?'on':''}">ภาระงาน</button><button data-sort="name" class="${sortMode==='name'?'on':''}">ชื่อ</button></div>
+    <div class="axis">${ticks.join('')}</div></div>
+    <div class="tlist">${ts.map(t=>{
+      const lc=R.lc(t.load);
+      const blocks=t.blocks.map(b=>{const ri=roomIdx[b.room];return `<div class="blk ${t.sevBy[b.cid]==='conf'?'conf':''}" style="--rc:${ROOM_COLORS[ri%ROOM_COLORS.length]};left:${X(b.start)};width:${X(R.tMin+b.end-b.start)}" title="${letter(ri)} ${fmt(b.start)}–${fmt(b.end)} ${esc(S.companies[b.cid].name)}">${letter(ri)}</div>`}).join('');
+      const gaps=t.trans.filter(x=>x.sev==='warn'||x.sev==='bad').map(x=>`<div class="gap ${x.sev}" style="left:${X(x.a.end)};width:${X(R.tMin+Math.max(0,x.b.start-x.a.end))}"></div>`).join('');
+      const tags=[];
+      tags.push(`<span>นิเทศก์ ${t.adv} · กรรมการ ${t.ext}</span>`);
+      if(t.blocks.length) tags.push(`<span>${t.blocks.length} กลุ่ม · ${t.sessions} ช่วง</span>`);
+      if(t.conf) tags.push(`<span class="tag bad">⚠ ชนเวลา</span>`);
+      if(t.bad) tags.push(`<span class="tag bad">เว้นห่างมาก ×${t.bad}</span>`);
+      if(t.warn) tags.push(`<span class="tag warn">เว้น 1 กลุ่ม ×${t.warn}</span>`);
+      if(t.blocks.length>1&&!t.conf&&!t.bad&&!t.warn) tags.push(`<span class="tag ok">✓ ต่อเนื่อง</span>`);
+      if(!t.blocks.length) tags.push(`<span>ยังไม่มีคิวในห้อง</span>`);
+      return `<div class="tr ${focusName===t.name?'pin':''}" data-tname="${esc(t.name)}">
+        <div class="tr-top"><span class="tn" title="${esc(t.name)}">${esc(stripTitle(t.name))}</span>${R.JR[t.name]?`<span class="jtag" title="กรรมการคัดผลงานประจำห้อง ${R.JR[t.name].join(', ')}">★${R.JR[t.name].join('')}</span>`:''}${S.tbranch?.[t.name]?`<span class="tbr">${esc(S.tbranch[t.name])}</span>`:''}<span class="load ${lc}" title="เป็นกรรมการ ${t.load} คน">${t.load}</span></div>
+        <div class="lbar"><i style="width:${t.load/R.maxLoad*100}%;background:var(--${lc==='mid'?'ok':lc==='zero'?'soft':lc})"></i><span class="avg" style="left:${R.avg/R.maxLoad*100}%" title="ค่าเฉลี่ย"></span></div>
+        <div class="strip">${brkZ.map(b=>`<div class="brkz" style="left:${X(b.from)};width:${X(R.tMin+b.to-b.from)}"></div>`).join('')}${gaps}${blocks}</div>
+        <div class="tags">${tags.join('')}</div></div>`}).join('')}
+      ${ts.length?'':'<div class="empty" style="margin:12px">ไม่พบรายชื่อ</div>'}</div>`;
+  el.scrollTop=st;
+  const si=$('#tSearch'); si.oninput=()=>{tQ=si.value; const p=si.selectionStart; renderTeachers(); applyFocus(); const n=$('#tSearch'); n.focus(); n.setSelectionRange(p,p)};
+}
+
+function applyFocus(){
+  const n=focusName||hoverName;
+  $$('.hl').forEach(e=>e.classList.remove('hl'));
+  document.body.classList.toggle('focusing',!!n);
+  if(!n) return; const tid=R.TID[n];
+  $$(`[data-tid="${tid}"]`).forEach(e=>e.classList.add('hl'));
+  $$(`[data-tids~="${tid}"]`).forEach(e=>e.classList.add('hl'));
+  $$(`.chip[data-tid="${tid}"]`).forEach(e=>{const r=e.closest('.stu'); r&&r.classList.add('hl')});
+}
+// เลือกอาจารย์: ไฮไลต์ + เปิดห้อง/การ์ดที่ท่านเป็นกรรมการอัตโนมัติ (ยกเลิกแล้วการ์ดยังเปิดค้างไว้)
+function pinTeacher(n){
+  const u=UI(); delete u.auto;
+  if(!n||focusName===n){focusName=null; hoverName=null; commit(); return}
+  focusName=n; hoverName=null;
+  S.rooms.forEach(r=>{let has=false;
+    r.items.forEach(i=>{if(i.k!=='c')return;
+      if(S.companies[i.id].students.some(sid=>['advisor','c2','c3'].some(k=>S.students[sid][k]===n))){has=true; u.open[i.id]=true}});
+    if(has&&roomLvl(r.id)===0) u.lvl[r.id]=1});
+  commit();
+  const first=$('#board .co.hl'); first&&first.scrollIntoView({block:'center',behavior:'smooth'});
+}
+
+/* ===================== drag & drop ===================== */
+let sortables=[];
+function bindSortables(){
+  sortables.forEach(s=>s.destroy()); sortables=[];
+  $$('.rlist,.plist').forEach(el=>sortables.push(new Sortable(el,{
+    group:'co',handle:'.handle',animation:150,ghostClass:'ghost',draggable:'.co,.brk,.pc',
+    onMove:e=>!(e.dragged.dataset.kind==='b'&&e.to.classList.contains('plist')),
+    onEnd:()=>setTimeout(syncFromDom,0)
+  })));
+  $$('.stus').forEach(el=>sortables.push(new Sortable(el,{
+    group:'s-'+el.dataset.cid,handle:'.shandle',animation:120,ghostClass:'ghost',
+    onEnd:()=>setTimeout(()=>{S.companies[el.dataset.cid].students=[...el.children].map(x=>x.dataset.sid);commit()},0)
+  })));
+}
+function syncFromDom(){
+  const read=el=>[...el.children].filter(x=>x.dataset.kind).map(x=>({k:x.dataset.kind,id:x.dataset.id}));
+  $$('.rlist').forEach(el=>{S.rooms[+el.dataset.room].items=read(el)});
+  if($('.plist')) S.pool=read($('.plist')).filter(x=>x.k==='c').map(x=>x.id);
+  commit();
+}
+
+/* ===================== committee picker ===================== */
+const dd=$('#dd'); let pick=null;
+function openPicker(slot){
+  closePicker();
+  const sid=slot.dataset.sid, key=slot.dataset.k;
+  slot.innerHTML=`<input class="pick" placeholder="พิมพ์ชื่ออาจารย์…">`;
+  const inp=$('input',slot); pick={slot,sid,key,inp,act:0,opts:[]};
+  inp.focus(); updatePicker();
+  inp.oninput=()=>{pick.act=0;updatePicker()};
+  inp.onkeydown=e=>{
+    if(e.key==='ArrowDown'){pick.act=Math.min(pick.act+1,pick.opts.length-1);updatePicker(true);e.preventDefault()}
+    else if(e.key==='ArrowUp'){pick.act=Math.max(pick.act-1,0);updatePicker(true);e.preventDefault()}
+    else if(e.key==='Enter'){const o=pick.opts[pick.act]; if(o&&!o.dis) choose(o.name); e.preventDefault()}
+    else if(e.key==='Escape'){closePicker();render()}
+  };
+  inp.onblur=()=>setTimeout(()=>{if(pick&&pick.inp===inp){closePicker();render()}},150);
+}
+function updatePicker(keepScroll){
+  const q=pick.inp.value.trim(), nq=norm(q);
+  const list=allTeacherNames().filter(n=>!nq||norm(n).includes(nq)).map(n=>{const i=candInfo(n,pick.sid,pick.key);i.dis=i.dup;return i});
+  const score=i=>(i.dup?1e6:0)+(i.conflict?1e5:0)-(i.inGroup?3000:0)-(i.adj?2000:0)-(i.judge?500:0)+i.load;
+  list.sort((a,b)=>score(a)-score(b)||a.name.localeCompare(b.name,'th'));
+  pick.opts=list.slice(0,40);
+  if(q && !allTeacherNames().some(n=>n===q)) pick.opts.push({name:q,isNew:true});
+  const hi=n=>{if(!q)return esc(n); const i=n.toLowerCase().indexOf(q.toLowerCase()); return i<0?esc(n):esc(n.slice(0,i))+'<mark>'+esc(n.slice(i,i+q.length))+'</mark>'+esc(n.slice(i+q.length))};
+  dd.innerHTML=`<div class="ddh">เรียง: ไม่ชนเวลา → อยู่กลุ่ม/ช่วงติดกัน → ภาระน้อย</div>`+pick.opts.map((o,i)=>o.isNew
+    ?`<div class="opt ${i===pick.act?'act':''}" data-i="${i}"><span class="on">➕ เพิ่มอาจารย์ใหม่ “${esc(o.name)}”</span></div>`
+    :`<div class="opt ${i===pick.act?'act':''} ${o.dis?'dis':''}" data-i="${i}"><span class="on" title="${esc(o.name)}">${esc(dn(o.name))}</span>
+      ${o.dup?'<span class="tg mute">ซ้ำในนิสิตนี้</span>':''}${o.conflict?'<span class="tg bad">ชนเวลา</span>':''}
+      ${o.judge?'<span class="tg jd" title="เป็นกรรมการคัดผลงานประจำห้องนี้">★ ประจำห้อง</span>':''}${o.inGroup?'<span class="tg ok">อยู่ในกลุ่มนี้</span>':o.adj?'<span class="tg ok">ช่วงติดกัน</span>':''}
+      ${S.tbranch?.[o.name]?`<span class="tg mute">${esc(S.tbranch[o.name])}</span>`:''}<span class="tg ${R.lc(o.load)}">ภาระ ${o.load}</span></div>`).join('')
+    +(pick.opts.length?'':'<div class="ddh" style="padding:10px">ไม่พบชื่อ</div>');
+  const rc=pick.inp.getBoundingClientRect();
+  dd.style.display='block'; dd.style.left=Math.min(rc.left,innerWidth-330)+'px';
+  const below=innerHeight-rc.bottom;
+  if(below<240&&rc.top>below){dd.style.top='';dd.style.bottom=(innerHeight-rc.top+4)+'px'}else{dd.style.bottom='';dd.style.top=(rc.bottom+4)+'px'}
+  if(keepScroll){const a=$('.opt.act',dd); a&&a.scrollIntoView({block:'nearest'})}
+}
+dd.addEventListener('mousedown',e=>{e.preventDefault(); const o=e.target.closest('.opt'); if(!o)return; const op=pick.opts[+o.dataset.i]; if(op&&!op.dis) choose(op.name)});
+function choose(name){
+  const s=S.students[pick.sid]; s[pick.key]=name;
+  if(!S.teachers.includes(name)) S.teachers.push(name);
+  closePicker(); commit();
+}
+function closePicker(){dd.style.display='none'; pick=null}
+
+/* ===================== actions ===================== */
+function mainAdvisor(cid){const cnt={}; S.companies[cid].students.forEach(x=>{const a=S.students[x].advisor;cnt[a]=(cnt[a]||0)+1}); return Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0]?.[0]||''}
+function roomMinutes(r){return r.items.filter(i=>i.k==='c').reduce((a,i)=>a+S.G+S.companies[i.id].students.length*S.P,0)}
+// เรียงในห้องให้อาจารย์นิเทศก์คนเดียวกันอยู่ติดกัน: รวมกลุ่มตามลำดับที่พบครั้งแรก (stable)
+// — ลำดับที่ติดกันอยู่แล้วคงไว้, ช่วงพักคงตำแหน่งเดิม (นับเป็นลำดับที่ในห้อง)
+function advisorsOf(cid){return [...new Set(S.companies[cid].students.map(x=>S.students[x].advisor).filter(Boolean))]}
+function sortByAdvisor(ri){
+  const r=S.rooms[ri], cos=r.items.filter(i=>i.k==='c'); if(cos.length<3){toast('มีสถานประกอบการน้อยเกินกว่าจะเรียง');return}
+  const order=[], by={};
+  cos.forEach(i=>{const a=mainAdvisor(i.id)||'-'; if(!by[a]){by[a]=[];order.push(a)} by[a].push(i)});
+  // บริษัทที่มีนิเทศก์หลายท่าน: วางท้ายกลุ่มของนิเทศก์หลัก แล้วดึงกลุ่มของนิเทศก์อีกท่านมาต่อท้ายทันที
+  const seq=[], used=new Set();
+  const take=a=>{if(used.has(a)||!by[a])return; used.add(a);
+    const g=by[a].slice().sort((x,y)=>(advisorsOf(x.id).length>1)-(advisorsOf(y.id).length>1)); seq.push(...g);
+    const tail=g[g.length-1]; advisorsOf(tail.id).filter(b=>b!==a).forEach(take)};
+  order.forEach(take);
+  const moved=seq.filter((x,k)=>x!==cos[k]).length;
+  if(!moved){toast(`${r.name}: อาจารย์นิเทศก์อยู่ติดกันแล้ว — ไม่มีการเปลี่ยนแปลง`);return}
+  let k=0; r.items=r.items.map(it=>it.k==='c'?seq[k++]:it);
+  const runs=a=>{let n=0,prev=null; a.forEach(i=>{const m=mainAdvisor(i.id); if(m!==prev)n++; prev=m}); return n};
+  commit(); toast(`${r.name}: ย้าย ${moved} สถานประกอบการ · กลุ่มนิเทศก์ ${runs(cos)} → ${runs(seq)} ช่วง`);
+}
+function autoDistribute(){
+  if(!S.pool.length){toast('ไม่มีสถานประกอบการรอจัด');return}
+  const cl={}; S.pool.forEach(cid=>(cl[mainAdvisor(cid)]||(cl[mainAdvisor(cid)]=[])).push(cid));
+  const dur=a=>a.reduce((s,c)=>s+S.G+S.companies[c].students.length*S.P,0);
+  Object.values(cl).sort((a,b)=>dur(b)-dur(a)).forEach(group=>{
+    const r=S.rooms.slice().sort((a,b)=>roomMinutes(a)-roomMinutes(b))[0];
+    group.forEach(cid=>r.items.push({k:'c',id:cid}));
+  });
+  S.pool=[]; commit(); toast('แจกลงห้องแล้ว (กลุ่มอาจารย์นิเทศก์เดียวกันอยู่ห้องเดียวกัน)');
+}
+function autoFill(){
+  let n=0; compute();
+  for(const r of S.rooms) for(const it of r.items){ if(it.k!=='c')continue;
+    for(const sid of S.companies[it.id].students) for(const k of ['c2','c3']){
+      const s=S.students[sid]; if(s[k]) continue;
+      const cands=allTeacherNames().map(nm=>candInfo(nm,sid,k)).filter(i=>!i.dup&&!i.conflict);
+      if(!cands.length) continue;
+      cands.sort((a,b)=>(a.load-(a.inGroup?6:0)-(a.adj?4:0))-(b.load-(b.inGroup?6:0)-(b.adj?4:0))||a.name.localeCompare(b.name,'th'));
+      s[k]=cands[0].name; n++; compute();
+    }}
+  commit(); toast(n?`เติมกรรมการ ${n} ช่อง`:'ไม่มีช่องว่างที่เติมได้ (ต้องจัดลงห้องก่อน)');
+}
+function exportTSV(){
+  compute(); const rows=[['ห้อง','ลำดับ','เวลา','สถานประกอบการ','จังหวัด','รหัสนิสิต','ชื่อ-นามสกุล','สาขาวิชา','กรรมการ 1 (นิเทศก์)','กรรมการ 2','กรรมการ 3']];
+  S.rooms.forEach(r=>r.items.forEach(it=>{
+    if(it.k==='b'){const b=R.B[it.id];rows.push([r.name,'',fmt(b.from)+'-'+fmt(b.to),S.breaks[it.id].label,'','','','','','','']);return}
+    const c=S.companies[it.id], cc=R.C[it.id];
+    c.students.forEach(sid=>{const s=S.students[sid], t=cc.stu[sid];rows.push([r.name,cc.idx+1,fmt(t.start)+'-'+fmt(t.end),c.name,c.province,s.code,s.name,s.major||'',s.advisor,s.c2||'',s.c3||''])});
+  }));
+  const tsv=rows.map(r=>r.join('\t')).join('\n');
+  navigator.clipboard.writeText(tsv).then(()=>toast('คัดลอกแล้ว — วางใน Excel ได้เลย'),()=>{const w=window.open('');w.document.write('<pre>'+esc(tsv)+'</pre>')});
+}
+
+/* import */
+function parsePaste(text){
+  const rows=text.replace(/\r/g,'').split('\n').filter(l=>l.trim()).map(l=>l.split('\t').map(x=>x.trim()));
+  if(!rows.length) return [];
+  const map=rows[0].length>=6?{co:0,prov:1,code:2,name:3,major:4,adv:5,last:-1}:{co:0,prov:1,code:2,name:3,major:-1,adv:4,last:-1}; let start=0;
+  if(rows[0].some(c=>/รหัส|ชื่อ|สถาน|นิเทศ|จังหวัด|บริษัท|สาขา/.test(c))){
+    start=1; Object.keys(map).forEach(k=>map[k]=-1);
+    rows[0].forEach((c,i)=>{
+      if(/สถาน|บริษัท|หน่วยงาน|องค์กร/.test(c)) map.co=i;
+      else if(/จังหวัด/.test(c)) map.prov=i;
+      else if(/รหัส/.test(c)) map.code=i;
+      else if(/สาขา|หลักสูตร/.test(c)) map.major=i;
+      else if(/นิเทศ|อาจารย์/.test(c)) map.adv=i;
+      else if(/^นามสกุล/.test(c)) map.last=i;
+      else if(/ชื่อ/.test(c)&&map.name<0) map.name=i;
+    });
+  }
+  const out=[]; let lastCo='',lastProv='';
+  for(const r of rows.slice(start)){
+    const g=i=>i>=0?(r[i]||''):'';
+    let co=g(map.co), prov=g(map.prov);
+    if(!co){co=lastCo; if(!prov)prov=lastProv} lastCo=co; lastProv=prov;
+    const name=(g(map.name)+' '+g(map.last)).trim();
+    if(!name&&!g(map.code)) continue;
+    out.push({co,prov,code:g(map.code),name,major:normMajor(g(map.major)),adv:g(map.adv)});
+  }
+  return out;
+}
+// จับคู่ชื่ออาจารย์นิเทศก์ที่พิมพ์มา (ชื่อ นามสกุล มี/ไม่มีตำแหน่งก็ได้) กับรายชื่ออาจารย์ในระบบ
+function teacherPool(){return [...new Set([...S.teachers,...Object.keys(S.tbranch||{}),...$('#taT').value.split('\n').map(x=>x.trim()).filter(Boolean)])]}
+function matchTeacher(name,pool){
+  name=String(name||'').replace(/\s+/g,' ').trim(); if(!name) return '';
+  if(pool.includes(name)) return name;
+  const k=norm(stripTitle(name)); let hit=pool.filter(t=>norm(stripTitle(t))===k); if(hit.length===1) return hit[0];
+  const tk=stripTitle(name).split(' ');
+  if(tk.length>=2){hit=pool.filter(t=>{const u=stripTitle(t).split(/\s+/); return u[0]===tk[0]&&u[u.length-1]===tk[tk.length-1]}); if(hit.length===1) return hit[0]}
+  return name;
+}
+function previewImport(){
+  const rows=parsePaste($('#taStu').value); const pool=teacherPool();
+  rows.forEach(r=>{r.advRaw=r.adv; r.adv=matchTeacher(r.adv,pool); r.advNew=!!r.adv&&!pool.includes(r.adv)});
+  const cos=new Set(rows.map(r=>r.co+'|'+r.prov)), advs=new Set(rows.map(r=>r.adv).filter(Boolean));
+  $('#prev').innerHTML=rows.length?`<table><tr><th>#</th><th>สถานประกอบการ</th><th>จังหวัด</th><th>รหัสนิสิต</th><th>ชื่อ-นามสกุล</th><th>สาขาวิชา</th><th>อาจารย์นิเทศก์</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.co)}</td><td>${esc(r.prov)}</td><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td>${mjTag(r.major)||'—'}</td><td style="${!r.adv?'background:var(--bad-bg)':r.advNew?'background:var(--warn-bg)':''}" title="${r.advRaw!==r.adv?'พิมพ์มา: '+esc(r.advRaw):''}">${r.adv?esc(r.adv)+(r.advNew?' <small>⚠ ไม่พบในรายชื่อ — จะเพิ่มเป็นอาจารย์ใหม่</small>':r.advRaw!==r.adv?' <small style="color:var(--ok)">✓ จับคู่แล้ว</small>':''):'— ไม่มี —'}</td></tr>`).join('')}</table>`:'<div class="empty" style="border:0">วางข้อมูลเพื่อดูตัวอย่าง</div>';
+  const nNew=new Set(rows.filter(r=>r.advNew).map(r=>r.adv)).size;
+  $('#prevInfo').textContent=rows.length?`พบ ${rows.length} นิสิต · ${cos.size} สถานประกอบการ · อาจารย์นิเทศก์ ${advs.size} ท่าน`+(nNew?` · ⚠ ชื่อนิเทศก์ไม่พบในรายชื่อ ${nNew} ชื่อ (ตรวจการสะกด)`:''):'';
+  return rows;
+}
+function doImport(rows,extra,tbranch){
+  // นำเข้าใหม่ = เริ่มตารางใหม่ (คงจำนวนห้อง ชื่อห้อง เวลาเริ่ม และค่าเวลา)
+  const keepRooms=S.rooms.map(r=>({...r,items:[]}));
+  const ns={...blank(),G:S.G,P:S.P,gapMin:S.gapMin,rooms:keepRooms,breaks:{},report:S.report,ui:{open:{},lvl:{},tp:S.ui?S.ui.tp!==false:true}};
+  const ckey={};
+  rows.forEach(r=>{
+    const k=r.co+'|'+r.prov; let cid=ckey[k];
+    if(!cid){cid=ckey[k]=uid('c');ns.companies[cid]={id:cid,name:r.co||'(ไม่ระบุสถานประกอบการ)',province:r.prov,students:[]};ns.pool.push(cid)}
+    const sid=uid('s'); ns.students[sid]={id:sid,cid,code:r.code,name:r.name,major:r.major||'',advisor:r.adv,c2:'',c3:''};
+    ns.companies[cid].students.push(sid);
+  });
+  ns.teachers=[...new Set([...S.teachers,...rows.map(r=>r.adv).filter(Boolean),...extra])];
+  ns.tbranch=tbranch||S.tbranch||{};
+  S=ns; commit();
+}
+
+/* mock data (mock/mock-data.js) */
+function loadDemo(){
+  const M=window.COOP_MOCK; if(!M){toast('ไม่พบ mock/mock-data.js');return}
+  const tb={}; M.teachers.forEach(t=>tb[t.name]=t.branch);
+  doImport(M.students,M.teachers.map(t=>t.name),tb);
+  toast(`โหลดข้อมูลจำลอง ${M.students.length} นิสิตแล้ว — กด ⚡ แจกลงห้อง หรือลากลงห้องเอง`);
+}
+function roomMajors(ri){const c={}; S.rooms[ri].items.forEach(i=>{if(i.k==='c')S.companies[i.id].students.forEach(sid=>{const m=S.students[sid].major;if(m)c[m]=(c[m]||0)+1})}); return Object.entries(c).map(([m,n])=>mjTag(m).replace('</span>',' '+n+'</span>')).join('')}
+
+/* ===================== events ===================== */
+const setNum=(id,key,min,max)=>$(id).onchange=e=>{const v=Math.max(min,Math.min(max,parseInt(e.target.value)||0));S[key]=v;commit()};
+setNum('#setG','G',0,240); setNum('#setP','P',0,120); setNum('#setGap','gapMin',0,600);
+$('#setRooms').onchange=e=>{
+  const n=Math.max(1,Math.min(12,parseInt(e.target.value)||3));
+  while(S.rooms.length<n) S.rooms.push(mkRoom(S.rooms.length));
+  while(S.rooms.length>n){const r=S.rooms.pop(); r.items.forEach(i=>i.k==='c'?S.pool.push(i.id):delete S.breaks[i.id])}
+  commit();
+};
+$('#btnAuto').onclick=autoDistribute; $('#btnFill').onclick=autoFill; $('#btnExport').onclick=exportTSV; $('#btnDemo').onclick=()=>{if(Object.keys(S.students).length&&!confirm('แทนที่ข้อมูลปัจจุบันด้วยข้อมูลจำลอง?'))return;loadDemo()};
+$('#btnClear').onclick=()=>{if(!confirm('ล้างสถานประกอบการ นิสิต และตารางทั้งหมด?\n(คงรายชื่ออาจารย์ ห้อง และกรรมการประจำห้องไว้)'))return;
+  S={...blank(),G:S.G,P:S.P,gapMin:S.gapMin,teachers:S.teachers,tbranch:S.tbranch,rooms:S.rooms.map(r=>({...r,items:[]})),report:S.report,ui:{...(S.ui||{}),open:{},lvl:{}}};
+  focusName=null; commit()};
+$('#btnImport').onclick=()=>{
+  const advs=new Set(Object.values(S.students).map(s=>s.advisor));
+  $('#taT').value=S.teachers.filter(t=>!advs.has(t)).join('\n');
+  $('#mImport').classList.add('open'); previewImport(); $('#taStu').focus();
+};
+$('#taStu').oninput=previewImport;
+$('#mCancel').onclick=()=>$('#mImport').classList.remove('open');
+$('#mOk').onclick=()=>{
+  const rows=previewImport(); if(!rows.length){toast('ยังไม่มีข้อมูล');return}
+  if(Object.keys(S.students).length&&!confirm('ข้อมูลเดิมจะถูกแทนที่ ยืนยัน?'))return;
+  doImport(rows,$('#taT').value.split('\n').map(x=>x.trim()).filter(Boolean),S.tbranch);
+  $('#mImport').classList.remove('open'); toast(`นำเข้า ${rows.length} นิสิตแล้ว — ลากสถานประกอบการลงห้อง หรือกด ⚡ แจกลงห้อง`);
+};
+
+$('#pool').addEventListener('click',e=>{const sm=e.target.closest('[data-splitmj]'); if(sm)splitByMajor(sm.dataset.splitmj)});
+$('#board').addEventListener('click',e=>{
+  const x=e.target.closest('[data-x]'); if(x){const sl=x.closest('.slot'); S.students[sl.dataset.sid][sl.dataset.k]=''; commit(); return}
+  const slot=e.target.closest('.slot'); if(slot&&slot.dataset.k!=='advisor'&&!e.target.closest('input')){openPicker(slot);return}
+  const as=e.target.closest('[data-advsort]'); if(as){sortByAdvisor(+as.dataset.advsort); return}
+  const ab=e.target.closest('[data-addb]'); if(ab){const r=S.rooms[+ab.dataset.addb]; const id=uid('b'); compute(); S.breaks[id]={label:'พัก',resume:fmt(r._end+60)}; r.items.push({k:'b',id}); commit(); toast('เพิ่มเวลาพักท้ายห้องแล้ว — ลาก ⋮⋮ ไปวางตำแหน่งที่ต้องการ'); return}
+  const db=e.target.closest('[data-delb]'); if(db){const id=db.dataset.delb; S.rooms.forEach(r=>r.items=r.items.filter(i=>i.id!==id)); delete S.breaks[id]; commit(); return}
+  const bk=e.target.closest('[data-back]'); if(bk){const id=bk.dataset.back; S.rooms.forEach(r=>r.items=r.items.filter(i=>i.id!==id)); S.pool.unshift(id); commit(); return}
+  const cp=e.target.closest('[data-copy]'); if(cp){const c=S.companies[cp.dataset.copy]; const f=S.students[c.students[0]];
+    c.students.slice(1).forEach(sid=>{const s=S.students[sid]; ['c2','c3'].forEach(k=>{const v=f[k]; if(v&&v!==s.advisor&&v!==s[k==='c2'?'c3':'c2']) s[k]=v})});
+    // first student's advisor can also sit for others if not their advisor
+    commit(); toast('ใช้กรรมการชุดเดียวกันทั้งกลุ่มแล้ว'); return}
+  const rl=e.target.closest('[data-rlvl]'); if(rl){const u=UI(), rid=rl.dataset.rlvl, nx=(roomLvl(rid)+1)%3; u.lvl[rid]=nx;
+    const r=S.rooms.find(x=>x.id===rid); r.items.forEach(i=>{if(i.k==='c'){if(nx===2)u.open[i.id]=true; else delete u.open[i.id]}}); commit(); return}
+  const pl=e.target.closest('[data-pull]'); if(pl){if(!pl.disabled)pullMajor(+pl.dataset.pull,pl.dataset.m); return}
+  const sm=e.target.closest('[data-splitmj]'); if(sm){splitByMajor(sm.dataset.splitmj); return}
+  const ss=e.target.closest('[data-splitstu]'); if(ss){newPart(ss.dataset.cid,[ss.dataset.splitstu]); commit(); toast('แยกนิสิตออกเป็นอีกส่วนแล้ว — อยู่ในช่องรอจัด'); return}
+  const mg=e.target.closest('[data-merge]'); if(mg){mergeParts(mg.dataset.merge); return}
+  const tg=e.target.closest('[data-toggle]'); if(tg&&!e.target.closest('.handle,input,.dot')){const u=UI(), id=tg.dataset.toggle; if(u.open[id])delete u.open[id]; else u.open[id]=true; commit(); return}
+});
+$('#board').addEventListener('change',e=>{
+  const t=e.target, d=t.dataset;
+  if(d.rn!=null){S.rooms[+d.rn].name=t.value||('ห้อง '+letter(+d.rn));commit()}
+  else if(d.rs!=null){const v=normT(t.value); if(v)S.rooms[+d.rs].start=v; else toast('รูปแบบเวลา เช่น 09:00'); commit()}
+  else if(d.br!=null){const v=normT(t.value); if(v)S.breaks[d.br].resume=v; else toast('รูปแบบเวลา เช่น 13:00'); commit()}
+  else if(d.bl!=null){S.breaks[d.bl].label=t.value;commit()}
+  else if(d.pos!=null){moveTo(d.pos,+d.ri,t.value)}
+});
+$('#board').addEventListener('focusin',e=>{if(e.target.matches('input.co-no'))setTimeout(()=>e.target.select(),0)});
+$('#board').addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.matches('input.co-no')){render();return}
+  if(e.key==='Enter'&&e.target.matches('input:not(.pick)'))e.target.blur()});
+$('#health').addEventListener('click',e=>{if(e.target.closest('[data-unpin]'))pinTeacher(null)});
+$('#tpanel').addEventListener('click',e=>{
+  if(e.target.closest('[data-manage]')){openTeach();return}
+  if(e.target.closest('[data-tpclose]')){UI().tp=false;commit();return}
+  if(e.target.closest('[data-tpopen]')){UI().tp=true;commit();return}
+  const s=e.target.closest('[data-sort]'); if(s){sortMode=s.dataset.sort;render();return}
+  const tb=e.target.closest('[data-tbr]'); if(tb){tBr=tb.dataset.tbr; renderTeachers(); applyFocus(); return}
+  if(e.target.closest('#tSearch')) return;
+  const tr=e.target.closest('.tr'); if(tr) pinTeacher(tr.dataset.tname)
+});
+$('#tpanel').addEventListener('mouseover',e=>{const tr=e.target.closest('.tr'); const n=tr?tr.dataset.tname:null; if(n!==hoverName){hoverName=n;applyFocus()}});
+$('#tpanel').addEventListener('mouseleave',()=>{hoverName=null;applyFocus()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&focusName&&!pick)pinTeacher(null)});
+window.addEventListener('resize',()=>pick&&updatePicker());
+$('#board').addEventListener('scroll',()=>pick&&updatePicker(),true);
+
+/* ===================== teacher manager ===================== */
+let tLastAdded=null;
+function openTeach(){ $('#mTeach').classList.add('open'); $('#tQ').value=''; renderTeachModal(); $('#tNew').focus() }
+function renderTeachModal(){
+  compute();
+  const q=norm($('#tQ').value);
+  const all=R.names.filter(n=>!q||norm(n+(S.tbranch[n]||'')).includes(q));
+  $('#tTable').innerHTML=`<tr><th>#</th><th>ชื่อ-นามสกุล</th><th>สาขา</th><th>นิเทศก์</th><th>กรรมการ</th><th>รวม</th><th></th></tr>`+
+    all.map((n,i)=>{const t=R.T[n]||{adv:0,ext:0,load:0};
+      return `<tr class="${n===tLastAdded?'new':''}"><td>${i+1}</td>
+        <td><input class="tn" data-old="${esc(n)}" value="${esc(n)}"></td>
+        <td><input class="tb" list="brList" data-tbn="${esc(n)}" value="${esc(S.tbranch[n]||'')}"></td>
+        <td class="n">${t.adv}</td><td class="n">${t.ext}</td><td class="n"><span class="load ${R.lc(t.load)}">${t.load}</span></td>
+        <td><button class="ghost" data-tdel="${esc(n)}" title="${t.adv?'เป็นนิเทศก์ ลบไม่ได้':'ลบ'}" ${t.adv?'disabled style="opacity:.3;cursor:not-allowed"':''}>🗑</button></td></tr>`}).join('');
+  const br={}; R.names.forEach(n=>{const b=S.tbranch[n]||'ไม่ระบุสาขา'; br[b]=(br[b]||0)+1});
+  $('#tInfo').textContent=`ทั้งหมด ${R.names.length} ท่าน · `+Object.entries(br).map(([b,c])=>`${b} ${c}`).join(' · ');
+}
+function addTeacher(){
+  const n=$('#tNew').value.trim(), b=$('#tNewBr').value.trim();
+  if(!n){$('#tNew').focus();return}
+  if(R.names.includes(n)){toast('มีชื่อนี้อยู่แล้ว');return}
+  S.teachers.push(n); if(b)S.tbranch[n]=b; tLastAdded=n;
+  $('#tNew').value=''; commit(); renderTeachModal(); $('#tNew').focus(); toast('เพิ่ม '+n+' แล้ว');
+}
+function renameTeacher(o,n){
+  n=n.trim(); if(!n||n===o){renderTeachModal();return}
+  if(R.names.includes(n)&&!confirm(`มีชื่อ "${n}" อยู่แล้ว — รวมเป็นคนเดียวกัน?`)){renderTeachModal();return}
+  Object.values(S.students).forEach(s=>['advisor','c2','c3'].forEach(k=>{if(s[k]===o)s[k]=n}));
+  S.rooms.forEach(r=>{if(r.judges)r.judges=[...new Set(r.judges.map(x=>x===o?n:x))]});
+  S.teachers=[...new Set(S.teachers.map(t=>t===o?n:t))]; if(!S.teachers.includes(n))S.teachers.push(n);
+  if(S.tbranch[o]!=null){if(!S.tbranch[n])S.tbranch[n]=S.tbranch[o]; delete S.tbranch[o]}
+  if(focusName===o)focusName=n; if(tLastAdded===o)tLastAdded=n;
+  commit(); renderTeachModal(); toast('แก้ชื่อแล้ว');
+}
+function deleteTeacher(n){
+  const ss=Object.values(S.students);
+  const adv=ss.filter(s=>s.advisor===n).length;
+  if(adv){alert(`ลบไม่ได้: ${n} เป็นอาจารย์นิเทศก์ของนิสิต ${adv} คน`);return}
+  const cm=ss.filter(s=>s.c2===n||s.c3===n).length;
+  if(!confirm(cm?`ลบ ${n}?\nจะถูกนำออกจากกรรมการของนิสิต ${cm} คน (ช่องนั้นจะว่าง)`:`ลบ ${n}?`))return;
+  ss.forEach(s=>{if(s.c2===n)s.c2='';if(s.c3===n)s.c3=''}); S.rooms.forEach(r=>{if(r.judges)r.judges=r.judges.filter(x=>x!==n)});
+  S.teachers=S.teachers.filter(t=>t!==n); delete S.tbranch[n]; if(focusName===n)focusName=null;
+  commit(); renderTeachModal(); toast('ลบแล้ว');
+}
+$('#btnTeach').onclick=openTeach;
+$('#tClose').onclick=()=>$('#mTeach').classList.remove('open');
+$('#mTeach').addEventListener('click',e=>{if(e.target.id==='mTeach')$('#mTeach').classList.remove('open')});
+$('#tAdd').onclick=addTeacher;
+$('#tNew').onkeydown=e=>{if(e.key==='Enter')addTeacher()};
+$('#tNewBr').onkeydown=e=>{if(e.key==='Enter')addTeacher()};
+$('#tQ').oninput=renderTeachModal;
+$('#tTable').addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.old!=null) renameTeacher(t.dataset.old,t.value);
+  else if(t.dataset.tbn!=null){const v=t.value.trim(); if(v)S.tbranch[t.dataset.tbn]=v; else delete S.tbranch[t.dataset.tbn]; commit(); renderTeachModal()}
+});
+$('#tTable').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input'))e.target.blur()});
+$('#tTable').addEventListener('click',e=>{const b=e.target.closest('[data-tdel]'); if(b&&!b.disabled)deleteTeacher(b.dataset.tdel)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#mTeach').classList.remove('open');$('#mImport').classList.remove('open')}});
+
+/* ===================== กรรมการคัดผลงานประจำห้อง ===================== */
+function judgesEd(ri,board){
+  const r=S.rooms[ri], J=r.judges||[];
+  return `<div class="jed"><span class="jl" title="กรรมการพิจารณาผลงานภายในห้อง — ชื่อจะมี ★ ในรายการเลือกกรรมการของห้องนี้">★ ${esc(RP().jl)}${board?'':` (${J.length})`}</span>${J.map((n,k)=>`<span class="jc" title="${esc(n)}">${esc(board?dn(n):stripTitle(n))}<b data-jdel="${ri}" data-k="${k}" title="นำออก">✕</b></span>`).join('')}<input class="jin" data-jadd="${ri}" list="tList" placeholder="+ เพิ่มกรรมการประจำห้อง (จำนวนเท่าไรก็ได้)"></div>`;
+}
+function resolveTeacher(v){
+  v=String(v||'').trim(); if(!v) return null; if(R.names.includes(v)) return v;
+  const nv=norm(v); const m=R.names.filter(n=>norm(n).includes(nv)||norm(stripTitle(n)).includes(nv));
+  return m.length===1?m[0]:null;
+}
+function addJudge(ri,val){
+  if(!String(val||'').trim()) return;
+  const n=resolveTeacher(val); if(!n){toast('ไม่พบชื่อ "'+val+'" หรือพบหลายคน — เลือกจากรายการ'); return}
+  const r=S.rooms[ri]; r.judges=r.judges||[];
+  if(r.judges.includes(n)){toast('มีชื่อนี้ในห้องแล้ว'); return}
+  r.judges.push(n); if(!S.teachers.includes(n)) S.teachers.push(n);
+  commit(); toast(`★ ${stripTitle(n)} → ${RP().jl} ${r.name}`);
+  const i=$(`${UI().view==='report'?'#rset':'#board'} [data-jadd="${ri}"]`); i&&i.focus();
+}
+
+/* ===================== รายงาน ===================== */
+const MJ_HEX=['#1d4ed8','#0f766e','#a21caf'];
+const COLS=['เวลา','รหัสนิสิต','ชื่อ - สกุล','ชื่อหน่วยงาน','อาจารย์นิเทศก์','กรรมการนำเสนอหน้าชั้น'];
+const COLS_DEF=[15,9,17,21,19,19], COLS_DEF_N=[15,0,17,30,19,19];
+const RP_DEF={l1:'รายชื่อ กรรมการประเมินการนำเสนอหน้าชั้นสหกิจศึกษา',l2:'สาขา{สาขา} ภาคเรียนปลาย ปีการศึกษา 2569',
+  l3:'วันที่ ........................ ห้อง {ห้อง}',jl:'กรรมการคัดผลงาน',mode:'bw',mark:true,brk:false,prov:false,zoom:.8,
+  fit:true,code:'col',cols:{bw:COLS_DEF.slice(),color:COLS_DEF.slice(),bw_n:COLS_DEF_N.slice(),color_n:COLS_DEF_N.slice()}};
+function RP(){const o=S.report||(S.report={}); for(const k in RP_DEF) if(o[k]===undefined) o[k]=JSON.parse(JSON.stringify(RP_DEF[k]));
+  ['bw','color','bw_n','color_n'].forEach(m=>{if(!Array.isArray(o.cols[m])||o.cols[m].length!==6) o.cols[m]=(m.endsWith('_n')?COLS_DEF_N:COLS_DEF).slice()}); return o}
+// รหัสนิสิต: 'col' = คอลัมน์แยก, 'under' = ซ้อนใต้ชื่อ, 'hide' = ไม่แสดง (2 แบบหลังไม่มีคอลัมน์รหัส → ความกว้างเก็บแยกชุด)
+const codeCol=()=>RP().code==='col';
+const colKey=()=>(RP().mode==='color'?'color':'bw')+(codeCol()?'':'_n');
+const curCols=()=>RP().cols[colKey()];
+const visCols=()=>codeCol()?[0,1,2,3,4,5]:[0,2,3,4,5];
+const joinTh=a=>a.length<2?a.join(''):a.slice(0,-1).join(' ')+' และ '+a[a.length-1];
+const tTh=m=>Math.floor(m/60)+':'+String(m%60).padStart(2,'0')+' น.';
+function roomStudents(ri){return S.rooms[ri].items.filter(i=>i.k==='c').flatMap(i=>S.companies[i.id].students.map(x=>S.students[x]))}
+function autoMajor(ri){return joinTh([...new Set(roomStudents(ri).map(s=>s.major).filter(Boolean))].sort((a,b)=>mjIdx(a)-mjIdx(b)))||'-'}
+function roomMajorText(ri){const v=(S.rooms[ri].rmajor||'').trim(); return v||autoMajor(ri)}
+function roomAccent(ri){const ms=new Set(roomStudents(ri).map(s=>s.major).filter(Boolean)); if(ms.size===1){const i=MAJORS.indexOf([...ms][0]); if(i>=0) return MJ_HEX[i]} return '#1e3a5f'}
+// "ห้อง {ห้อง}" กับชื่อห้องที่ขึ้นต้นด้วย "ห้อง" อยู่แล้ว ไม่ให้ซ้ำเป็น "ห้อง ห้อง A"
+const fillTpl=(t,ri)=>{const rn=S.rooms[ri].name; let x=String(t||''); if(/^ห้อง/.test(rn)) x=x.replace(/ห้อง\s*\{ห้อง\}/g,rn);
+  return esc(x.replace(/\{สาขา\}/g,roomMajorText(ri)).replace(/\{ห้อง\}/g,rn))};
+const rpRooms=()=>S.rooms.map((r,ri)=>ri).filter(ri=>S.rooms[ri].items.some(i=>i.k==='c'));
+const rpIncluded=()=>rpRooms().filter(ri=>!S.rooms[ri].rpOff);
+
+// ชื่อหน่วยงานในรายงาน: แก้/ขึ้นบรรทัดใหม่ได้เฉพาะในรายงาน (c.rpName) ไม่กระทบชื่อในตารางจัด
+const rpCoName=c=>esc(c.rpName!=null?c.rpName:c.name).replace(/\n/g,'<br>');
+const rpEditedCount=()=>Object.values(S.companies).filter(c=>c.rpName!=null).length;
+let coEd=null;
+function openCoEd(cid,cell){
+  closeCoEd(); const c=S.companies[cid], r=cell.getBoundingClientRect();
+  const el=document.createElement('div'); el.id='coEd';
+  el.innerHTML=`<div class="ceh">✎ ชื่อหน่วยงานในรายงาน <small>Enter = ขึ้นบรรทัดใหม่ · ⌘/Ctrl+Enter = บันทึก · Esc = ยกเลิก</small></div>
+    <textarea rows="${Math.max(2,(c.rpName??c.name).split('\n').length+1)}">${esc(c.rpName??c.name)}</textarea>
+    <div class="cef"><button class="ghost" data-ce="orig" ${c.rpName==null?'disabled':''} title="ย้อนกลับเป็นชื่อเดิมจากข้อมูลนำเข้า (ลบการขึ้นบรรทัดใหม่ทั้งหมดของแห่งนี้)">↺ คืนชื่อเดิม</button>
+    <button class="ghost" data-ce="join" title="ลบการขึ้นบรรทัดใหม่ทั้งหมดในช่องนี้">⤒ รวมเป็นบรรทัดเดียว</button><span style="flex:1"></span>
+    <button data-ce="cancel">ยกเลิก</button><button class="primary" data-ce="save">บันทึก</button></div>`;
+  document.body.appendChild(el);
+  const w=380; el.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';
+  const below=innerHeight-r.bottom; if(below<190){el.style.bottom=(innerHeight-r.top+4)+'px'} else el.style.top=(r.bottom+4)+'px';
+  const ta=$('textarea',el); ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length);
+  coEd={cid,el,ta};
+  ta.onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();saveCoEd()} else if(e.key==='Escape'){e.preventDefault();closeCoEd()}};
+  el.onclick=e=>{const b=e.target.closest('[data-ce]'); if(!b||b.disabled) return; const a=b.dataset.ce;
+    if(a==='save') saveCoEd(); else if(a==='cancel') closeCoEd();
+    else if(a==='join'){ta.value=ta.value.split('\n').map(x=>x.trim()).filter(Boolean).join(' '); ta.focus()}
+    else if(a==='orig'){delete S.companies[cid].rpName; closeCoEd(); save(); renderReport(); toast('คืนชื่อเดิมแล้ว')}};
+}
+function saveCoEd(){
+  const c=S.companies[coEd.cid]; const v=coEd.ta.value.split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean).join('\n');
+  if(!v||v===c.name) delete c.rpName; else c.rpName=v;
+  closeCoEd(); save(); renderReport();
+}
+function closeCoEd(){if(coEd){coEd.el.remove(); coEd=null}}
+document.addEventListener('mousedown',e=>{if(coEd&&!e.target.closest('#coEd'))closeCoEd()},true);
+
+// ชิ้นส่วนของรายงาน 1 ห้อง: หัวกระดาษ (เฉพาะหน้าแรก), หัวตาราง (ซ้ำทุกหน้า), กลุ่มแถวต่อสถานประกอบการ
+function roomParts(ri){
+  const o=RP(), r=S.rooms[ri], J=r.judges||[], color=o.mode==='color', ac=roomAccent(ri);
+  const multi=new Set(roomStudents(ri).map(s=>s.major)).size>1;
+  let stuN=0, starred=false;
+  const nm=n=>{if(!n) return '<span class="na">—</span>'; const j=o.mark&&J.includes(n); if(j)starred=true;
+    return esc(n)+(j?'<span class="jst" title="กรรมการคัดผลงานประจำห้อง">★</span>':'')};
+  const groups=[];
+  r.items.forEach(it=>{
+    if(it.k==='b'){ if(!o.brk) return; const b=R.B[it.id];
+      groups.push(`<tbody class="brow"><tr><td colspan="${visCols().length}">☕ ${esc(S.breaks[it.id].label||'พัก')} ${tTh(b.from)} - ${tTh(b.to)}</td></tr></tbody>`); return}
+    const c=S.companies[it.id], cc=R.C[it.id], ss=c.students.map(x=>S.students[x]), n=ss.length; stuN+=n;
+    const sameAdv=ss.every(s=>s.advisor===ss[0].advisor);
+    const sameCm=sameAdv&&ss.every(s=>s.c2===ss[0].c2&&s.c3===ss[0].c3);
+    const rs=n>1?` rowspan="${n}"`:'', cm=s=>`${nm(s.c2)}<br>${nm(s.c3)}`;
+    groups.push('<tbody class="g">'+ss.map((s,i)=>{
+      const t=cc.stu[s.id], st=i===0?cc.start:t.start, mi=mjIdx(s.major);
+      return `<tr><td class="tm">${tTh(st)} - ${tTh(t.end)}</td>${o.code==='col'?`<td class="cd">${esc(s.code)}</td>`:''}
+        <td class="nm"><i class="md" style="background:${MJ_HEX[mi]||'#94a3b8'}"></i>${esc(s.name)}${multi&&s.major?`<span class="mjs">${esc(MJ_SHORT[s.major]||s.major)}</span>`:''}${o.code==='under'&&s.code?`<small class="sc">${esc(s.code)}</small>`:''}</td>
+        ${i===0?`<td class="co ${c.rpName!=null?'edited':''}"${rs} data-coed="${c.id}" title="คลิกเพื่อแก้ชื่อ / ขึ้นบรรทัดใหม่ (เฉพาะในรายงาน)"><b>${rpCoName(c)}</b>${o.prov&&c.province?`<small>${esc(c.province)}</small>`:''}</td>`:''}
+        ${sameAdv?(i===0?`<td class="av"${rs}>${nm(s.advisor)}</td>`:''):`<td class="av">${nm(s.advisor)}</td>`}
+        ${sameCm?(i===0?`<td class="cm"${rs}>${cm(s)}</td>`:''):`<td class="cm">${cm(s)}</td>`}</tr>`}).join('')+'</tbody>');
+  });
+  const lines=[o.l1,o.l2,o.l3].filter(x=>String(x||'').trim());
+  const head=color
+    ?`<div class="hd"><div class="chd"><div class="cht">${lines.map((x,k)=>`<div class="t${k+1}">${fillTpl(x,ri)}</div>`).join('')}</div>
+       <div class="crm"><small>ห้องนำเสนอ</small><b>${esc(r.name)}</b><small>${fmt(toMin(r.start)??540)}–${fmt(r._end)} · ${stuN} คน</small></div></div>
+       ${J.length?`<div class="cjd"><span class="lb">★ ${esc(o.jl)}</span>${J.map(n=>`<span class="pill">${esc(n)}</span>`).join('')}</div>`:''}</div>`
+    :`<div class="hd rhd">${lines.map(x=>`<div>${fillTpl(x,ri)}</div>`).join('')}${J.length?`<div>${esc(o.jl)} : ${esc(joinTh(J))}</div>`:''}</div>`;
+  const cols=curCols();
+  const vis=visCols();
+  const colg=`<colgroup>${vis.map(i=>`<col style="width:${cols[i]}%">`).join('')}</colgroup>`;
+  const thead=`<thead><tr>${vis.map((i,k)=>`<th>${i===2&&o.code==='under'?'ชื่อ - สกุล / รหัสนิสิต':COLS[i]}${k<vis.length-1?`<span class="cr" data-ci="${i}" title="ลากเพื่อปรับความกว้างคอลัมน์"></span>`:''}</th>`).join('')}</tr></thead>`;
+  const foot=starred?`<div class="rfoot">★ = ${esc(o.jl)}ประจำห้อง</div>`:'';
+  return {head,colg,thead,groups,foot,cls:color?'color':'bw',style:`--ac:${ac};--zb:${ac}0d`};
+}
+// แบ่งหน้า A4: วัดความสูงจริงแล้วตัดหน้าระหว่างสถานประกอบการ — หน้าถัดไปซ้ำเฉพาะหัวตาราง
+const MM=96/25.4, PAGE_H=(210-2*9-4)*MM; // เผื่อ 4 มม. กันล้นหน้าตอนพิมพ์
+function paginate(ri){
+  const p=roomParts(ri), m=$('#rpMeasure');
+  m.innerHTML=`<div class="page ${p.cls}" style="${p.style}"><div class="pin">${p.head}<table>${p.colg}${p.thead}${p.groups.join('')}</table>${p.foot}</div></div>`;
+  const tb=$('table',m), headH=tb.offsetTop-$('.pin',m).offsetTop, thH=$('thead',m).offsetHeight;
+  const gh=$$('tbody',m).map(x=>x.offsetHeight), footH=p.foot?$('.rfoot',m).offsetHeight+8:0;
+  const pages=[]; let cur=[], used=headH+thH;
+  gh.forEach((h,i)=>{ if(cur.length&&used+h>PAGE_H-2){pages.push(cur); cur=[]; used=thH} cur.push(i); used+=h });
+  pages.push(cur);
+  const last=pages.length-1; if(p.foot&&used+footH>PAGE_H&&cur.length>1){pages[last]=cur.slice(0,-1); pages.push([cur[cur.length-1]])}
+  return pages.map((idx,k)=>`<div class="page ${p.cls}" data-ri="${ri}" style="${p.style}"><div class="pin">${k===0?p.head:''}<table>${p.colg}${p.thead}${idx.map(i=>p.groups[i]).join('')}</table>${k===pages.length-1?p.foot:''}</div>
+    <div class="pno">${esc(S.rooms[ri].name)} · หน้า ${k+1}/${pages.length}</div></div>`).join('');
+}
+
+function renderReport(){renderRset(); renderPages()}
+function renderPages(){
+  const o=RP(), inc=rpIncluded(), el=$('#rprev'), st=el.scrollTop;
+  if(!inc.length){el.innerHTML='<div class="empty" style="max-width:520px;margin:40px auto;background:#fff">ยังไม่มีห้องที่มีสถานประกอบการ (หรือไม่ได้เลือกห้องใดไว้) — จัดสถานประกอบการลงห้องที่แท็บ 🗂 จัดตาราง ก่อน</div>'; return}
+  // ฟอนต์ของรายงานต้องโหลดเสร็จก่อนวัด/แบ่งหน้า ไม่งั้นความกว้างคลาดเคลื่อน
+  const fnt=o.mode==='color'?'600 14px "IBM Plex Sans Thai"':'16px Sarabun';
+  if(document.fonts&&!document.fonts.check(fnt)){document.fonts.load(fnt).then(()=>{if(UI().view==='report')renderPages()})}
+  if(o.fit) fitCols();
+  el.innerHTML=`<div class="rtop">${rtoolsHTML()}<div class="rwrap" style="--rz:${o.zoom}"><div class="ruler" id="ruler">${rulerHTML()}</div></div></div>
+    <div class="pages" style="--rz:${o.zoom}">${inc.map(paginate).join('')}</div>`;
+  $('#rpMeasure').innerHTML=''; el.scrollTop=st;
+  const n=$$('#rprev .page').length, b=$('#rset [data-rprint]'); b&&(b.textContent=`🖨 ส่งออก PDF (${inc.length} ห้อง · ${n} หน้า)`);
+}
+// ฟิต: วัดความกว้างจริงของ เวลา/รหัส/ชื่อนิสิต/นิเทศก์/กรรมการ แบบไม่ตัดบรรทัด (ทุกห้องที่จะพิมพ์) แล้วให้ที่เหลือกับชื่อหน่วยงาน
+const CO_MIN=14;
+function fitCols(){
+  const o=RP(), inc=rpIncluded(); if(!inc.length) return;
+  const parts=inc.map(roomParts), p=parts[0], m=$('#rpMeasure');
+  m.innerHTML=`<div class="page ${p.cls} fitm" style="${p.style};width:auto;height:auto"><table style="table-layout:auto;width:auto">${p.thead}${parts.flatMap(x=>x.groups).join('')}</table></div>`;
+  const W=(297-18)*MM, px=$$('thead th',m).map(t=>t.getBoundingClientRect().width+3);
+  m.innerHTML='';
+  const c=[0,0,0,0,0,0]; visCols().forEach((i,k)=>c[i]=px[k]/W*100); const keep=visCols().filter(i=>i!==3);
+  let used=keep.reduce((a,i)=>a+c[i],0);
+  if(100-used<CO_MIN){const k=(100-CO_MIN)/used; keep.forEach(i=>c[i]*=k); used=100-CO_MIN}
+  keep.forEach(i=>c[i]=Math.round(c[i]*10)/10); c[3]=Math.round((100-keep.reduce((a,i)=>a+c[i],0))*10)/10;
+  o.cols[colKey()]=c;
+}
+// ไม้บรรทัดแบบ Word: ขีดทุก 5 มม. ตัวเลขทุก 1 ซม. (กว้างตามพื้นที่พิมพ์ 279 มม.) + ตัวจับเส้นแบ่งคอลัมน์
+const COL_SH=['เวลา','รหัส','ชื่อ-สกุล','หน่วยงาน','นิเทศก์','กรรมการ'], COL_PRI=[1,0,1,0,1,1];
+function rulerHTML(){
+  const c=curCols(), WMM=279; let t='', x=0, segs='', mk='';
+  for(let mm=0;mm<=WMM;mm+=5){const big=mm%10===0; t+=`<i class="${big?'b':''}" style="left:${mm/WMM*100}%">${big&&mm?`<em>${mm/10}</em>`:''}</i>`}
+  const vis=visCols(); vis.forEach((i,k)=>{const w=c[i]; segs+=`<div class="rseg ${COL_PRI[i]?'pri':''}" data-seg="${i}" style="left:${x}%;width:${w}%" title="${COLS[i]} ${w}% (${(w*2.79).toFixed(0)} มม.) — ดับเบิลคลิกเพื่อพิมพ์ค่า"><span>${COL_SH[i]} <b>${w.toFixed(1)}%</b></span></div>`; x+=w;
+    if(k<vis.length-1) mk+=`<div class="rmk" data-ci="${i}" style="left:${x}%" title="ลากเพื่อปรับความกว้าง"></div>`});
+  return `<div class="rtk">${t}</div>${segs}${mk}`;
+}
+function rtoolsHTML(){const o=RP();
+  return `<div class="rtools"><b>📏 คอลัมน์</b><span class="rtm">${o.mode==='color'?'(สี)':'(ขาวดำ)'}</span>
+    <button data-fit="1" class="${o.fit?'on':''}" title="ให้ เวลา · ชื่อนิสิต · อาจารย์นิเทศก์ · กรรมการ อยู่บรรทัดเดียวก่อน ที่เหลือให้ชื่อหน่วยงาน (คำนวณใหม่ทุกครั้งที่ข้อมูลเปลี่ยน)">⇔ ฟิต ${o.fit?'เปิด':'ปิด'}</button>
+    <button data-cwreset="1" title="คืนค่าความกว้างเริ่มต้น">↺</button>
+    <span class="rcode" title="รหัสนิสิต: แยกคอลัมน์ / ซ้อนไว้ใต้ชื่อ / ไม่แสดง — 2 แบบหลังได้พื้นที่เพิ่ม">รหัสนิสิต <span class="seg sm">${[['col','คอลัมน์'],['under','ใต้ชื่อ'],['hide','ซ่อน']].map(([k,l])=>`<button data-rcode="${k}" class="${o.code===k?'on':''}">${l}</button>`).join('')}</span></span>
+    <span class="rhint" title="ลาก ▼ บนไม้บรรทัดเพื่อปรับ (ฟิตอัตโนมัติจะปิด) · ดับเบิลคลิกช่องเพื่อพิมพ์ % · ช่องสีฟ้า = คอลัมน์ที่ฟิตก่อน: เวลา ชื่อนิสิต นิเทศก์ กรรมการ">ⓘ ลาก ▼ เพื่อปรับ · <span class="pri-sw"></span> ฟิตก่อน</span></div>`}
+function colInputs(){
+  const c=curCols(); return COLS.map((h,i)=>`<label class="cw"><span>${h}</span><input type="number" min="4" max="60" step="0.5" data-cw="${i}" value="${+c[i].toFixed(1)}">%</label>`).join('');
+}
+function renderRset(){
+  const o=RP(), all=rpRooms(), inc=rpIncluded(), el=$('#rset'), st=el.scrollTop;
+  const fld=(k,label)=>`<label class="fld"><span>${label}</span><input data-rh="${k}" value="${esc(o[k])}"></label>`;
+  el.innerHTML=`<h3>📄 รายงานตารางนำเสนอ</h3>
+    <button class="primary rbig" data-rprint="1">🖨 ส่งออก PDF (${inc.length} ห้อง)</button>
+    <div class="hint" style="margin-top:4px">ไฟล์ PDF เดียว · A4 แนวนอน · ขึ้นหน้าใหม่ทุกห้อง · ตารางยาวเกินหน้าจะซ้ำเฉพาะหัวตาราง<br>ในหน้าต่างพิมพ์ เลือก “บันทึกเป็น PDF”</div>
+    <h4>รูปแบบ</h4>
+    <div class="seg"><button data-rmode="color" class="${o.mode==='color'?'on':''}">🎨 สี</button><button data-rmode="bw" class="${o.mode==='bw'?'on':''}">⬛ ขาวดำ (แบบฟอร์ม)</button></div>
+    <label class="ck"><input type="checkbox" data-ro="mark" ${o.mark?'checked':''}><span>แสดง ★ ที่ชื่อ${esc(o.jl)}ประจำห้องในตาราง</span></label>
+    <label class="ck"><input type="checkbox" data-ro="brk" ${o.brk?'checked':''}><span>แสดงแถวช่วงพัก</span></label>
+    <label class="ck"><input type="checkbox" data-ro="prov" ${o.prov?'checked':''}><span>แสดงจังหวัดใต้ชื่อหน่วยงาน</span></label>
+    <label class="fld"><span>ขนาดตัวอย่างบนจอ</span><input type="range" min="0.4" max="1.2" step="0.05" data-rz="1" value="${o.zoom}"></label>
+    <h4>ชื่อหน่วยงาน</h4>
+    <div class="hint">คลิกชื่อหน่วยงานในตารางเพื่อแก้หรือกด Enter ตัดขึ้นบรรทัดใหม่ (แก้เฉพาะในรายงาน) · ช่องที่แก้แล้วมีขีดสีส้มบนจอ</div>
+    <button class="rbig" data-coresetall="1" ${rpEditedCount()?'':'disabled'} style="margin-top:6px">↺ ย้อนกลับชื่อหน่วยงานทั้งหมด (${rpEditedCount()} แห่ง)</button>
+    <h4>หัวกระดาษ <small>(แสดงเฉพาะหน้าแรกของแต่ละห้อง)</small></h4>
+    ${fld('l1','บรรทัด 1')}${fld('l2','บรรทัด 2')}${fld('l3','บรรทัด 3')}${fld('jl','บรรทัด 4: ชื่อเรียกกรรมการประจำห้อง')}
+    <div class="hint">ใช้ <code>{สาขา}</code> <code>{ห้อง}</code> แทนข้อความที่เปลี่ยนตามห้อง · บรรทัดที่เว้นว่างจะไม่แสดง · <a href="#" data-rreset="1">คืนค่าเริ่มต้น</a></div>
+    <h4>ห้อง · กรรมการประจำห้อง</h4>
+    ${all.length?'':'<div class="hint">ยังไม่มีห้องที่มีสถานประกอบการ</div>'}
+    ${all.map(ri=>{const r=S.rooms[ri]; return `<div class="rroom ${r.rpOff?'off':''}" style="--rc:${ROOM_COLORS[ri%ROOM_COLORS.length]}">
+      <div class="rrh"><input type="checkbox" data-rinc="${ri}" ${r.rpOff?'':'checked'} title="รวมห้องนี้ในรายงาน"><span class="rtag" style="width:20px;height:20px;line-height:20px;font-size:11px">${letter(ri)}</span><b>${esc(r.name)}</b></div>
+      <label class="fld"><span>ข้อความ {สาขา}</span><input data-rmj="${ri}" value="${esc(r.rmajor||'')}" placeholder="อัตโนมัติ: ${esc(autoMajor(ri))}"></label>
+      ${judgesEd(ri,false)}</div>`}).join('')}`;
+  el.scrollTop=st;
+}
+// ปรับคอลัมน์ i แล้วยืม/คืนจากคอลัมน์ข้างเคียง (รวมคงที่ 100%)
+function setCol(i,v){
+  const c=curCols(), vis=visCols(), k=vis.indexOf(i), j=k<vis.length-1?vis[k+1]:vis[k-1], tot=c[i]+c[j];
+  v=Math.max(4,Math.min(tot-4,v)); c[i]=Math.round(v*10)/10; c[j]=Math.round((tot-c[i])*10)/10;
+}
+function liveCols(){const c=curCols(), vis=visCols(); $$('#rprev colgroup').forEach(cg=>[...cg.children].forEach((col,k)=>col.style.width=c[vis[k]]+'%'))}
+function exportPDF(){
+  if(UI().view!=='report'){UI().view='report'; render()}
+  const old=document.title; document.title='ตารางนำเสนอสหกิจศึกษา';
+  setTimeout(()=>{window.print(); document.title=old},60);
+}
+
+/* events: รายงาน + กรรมการประจำห้อง */
+document.addEventListener('change',e=>{const t=e.target; if(t.dataset&&t.dataset.jadd!=null) addJudge(+t.dataset.jadd,t.value)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('.jin')){e.preventDefault(); e.target.blur()}});
+document.addEventListener('click',e=>{
+  const jd=e.target.closest('[data-jdel]'); if(jd){const r=S.rooms[+jd.dataset.jdel]; r.judges.splice(+jd.dataset.k,1); commit(); return}
+  const v=e.target.closest('[data-view]'); if(v){UI().view=v.dataset.view; closePicker(); commit(); return}
+  const md=e.target.closest('[data-rmode]'); if(md){RP().mode=md.dataset.rmode; commit(); return}
+  const pr=e.target.closest('[data-rprint]'); if(pr){exportPDF(); return}
+  const rs=e.target.closest('[data-rreset]'); if(rs){e.preventDefault(); ['l1','l2','l3','jl'].forEach(k=>S.report[k]=RP_DEF[k]); commit(); return}
+  const cr=e.target.closest('[data-cwreset]'); if(cr){e.preventDefault(); RP().fit=false; RP().cols[colKey()]=(codeCol()?COLS_DEF:COLS_DEF_N).slice(); save(); renderPages(); return}
+  const ra=e.target.closest('[data-coresetall]'); if(ra&&!ra.disabled){const n=rpEditedCount(); Object.values(S.companies).forEach(c=>delete c.rpName); save(); renderReport(); toast(`ย้อนกลับชื่อหน่วยงาน ${n} แห่งเป็นชื่อเดิมแล้ว`); return}
+  const rc=e.target.closest('[data-rcode]'); if(rc){RP().code=rc.dataset.rcode; save(); renderPages(); toast({col:'รหัสนิสิตแยกคอลัมน์',under:'รหัสนิสิตซ้อนใต้ชื่อ — ได้พื้นที่เพิ่ม',hide:'ไม่แสดงรหัสนิสิต — ได้พื้นที่เพิ่ม'}[RP().code]); return}
+  const ft=e.target.closest('[data-fit]'); if(ft){RP().fit=!RP().fit; save(); renderPages(); toast(RP().fit?'ฟิตอัตโนมัติ: ชื่อนิสิต เวลา นิเทศก์ กรรมการ อยู่บรรทัดเดียว':'ปิดฟิตอัตโนมัติ — ปรับเองด้วยไม้บรรทัด'); return}
+});
+$('#rset').addEventListener('input',e=>{const t=e.target, d=t.dataset;
+  if(d.rh){RP()[d.rh]=t.value; save(); renderPages()}
+  else if(d.rmj!=null){S.rooms[+d.rmj].rmajor=t.value; save(); renderPages()}
+  else if(d.rz){RP().zoom=+t.value; save(); $$('#rprev .pages,#rprev .rwrap').forEach(p=>p.style.setProperty('--rz',t.value))}
+});
+$('#rset').addEventListener('change',e=>{const t=e.target, d=t.dataset;
+  if(d.ro){RP()[d.ro]=t.checked; commit()}
+  else if(d.rinc!=null){S.rooms[+d.rinc].rpOff=!t.checked; commit()}
+  else if(d.cw!=null){setCol(+d.cw,parseFloat(t.value)||0); save(); renderPages(); $('#cws').innerHTML=colInputs()}
+  else if(d.rh==='jl'){commit()}
+});
+// ลากเส้นแบ่งคอลัมน์ที่หัวตาราง
+let colDrag=null;
+$('#rprev').addEventListener('mousedown',e=>{const h=e.target.closest('.cr,.rmk'); if(!h) return; e.preventDefault();
+  const box=h.closest('table,.ruler'); colDrag={i:+h.dataset.ci,x:e.clientX,w:box.getBoundingClientRect().width,start:curCols().slice()};
+  if(RP().fit){RP().fit=false; const b=$('#rprev [data-fit]'); b&&(b.classList.remove('on'),b.textContent='⇔ ฟิต ปิด')}
+  document.body.classList.add('colresize')});
+document.addEventListener('mousemove',e=>{if(!colDrag) return; const c=curCols(); c.splice(0,6,...colDrag.start);
+  setCol(colDrag.i,colDrag.start[colDrag.i]+(e.clientX-colDrag.x)/colDrag.w*100); liveCols(); const r=$('#ruler'); r&&(r.innerHTML=rulerHTML())});
+document.addEventListener('mouseup',()=>{if(!colDrag) return; colDrag=null; document.body.classList.remove('colresize'); save(); renderPages()});
+$('#rprev').addEventListener('click',e=>{if(colDrag)return; const td=e.target.closest('[data-coed]'); if(td) openCoEd(td.dataset.coed,td)});
+$('#rprev').addEventListener('dblclick',e=>{const sg=e.target.closest('[data-seg]'); if(!sg) return; const i=+sg.dataset.seg;
+  const v=prompt(`ความกว้าง "${COLS[i]}" (%) — คอลัมน์ข้างเคียงจะปรับให้รวมเป็น 100%`,curCols()[i]); if(v==null) return;
+  const n=parseFloat(v); if(!(n>0)){toast('ใส่ตัวเลข %');return} RP().fit=false; setCol(i,n); save(); renderPages()});
+// ฟอนต์โหลดเสร็จแล้วแบ่งหน้าใหม่ (ความสูงแถวเปลี่ยนตามฟอนต์)
+document.fonts&&Promise.all(['16px Sarabun','700 16px Sarabun','14px "IBM Plex Sans Thai"','600 14px "IBM Plex Sans Thai"'].map(f=>document.fonts.load(f))).then(()=>{if(UI().view==='report') renderPages()});
+
+/* ===================== Supabase: เข้าสู่ระบบด้วยอีเมล + บันทึกข้อมูลร่วมกัน ===================== */
+// ข้อมูลตาราง (ทุกอย่างยกเว้น S.ui) เก็บเป็น JSON แถวเดียวใน coop_state (id='main') พร้อมเลข version กันเขียนทับกัน
+// S.ui (การ์ดที่เปิด/แท็บที่ดู) เป็นของแต่ละเครื่อง เก็บใน localStorage
+let sb=null, me=null, myRole=null, cloudVer=0, saveTimer=null, saving=false, lastSaved='', syncState='';
+const KEY_UI='coop-ui-v1';
+const loadUI=()=>{try{return JSON.parse(localStorage.getItem(KEY_UI))||{}}catch(e){return {}}};
+const stateForCloud=()=>{const {ui,...rest}=S; return rest};
+function normState(x){x=x&&x.rooms?x:blank(); x.tbranch=x.tbranch||{}; x.teachers=x.teachers||[]; x.pool=x.pool||[]; x.breaks=x.breaks||{}; return x}
+function setSync(st,msg){syncState=st; const el=$('#sync'); if(!el) return;
+  el.className='sync '+st; el.textContent={ok:'☁ บันทึกแล้ว',pending:'⏳ กำลังบันทึก…',error:'⚠ บันทึกไม่สำเร็จ',conflict:'⚠ มีผู้อื่นแก้ไข'}[st]||'';
+  el.title=msg||''}
+function cloudQueue(){
+  if(!sb||!myRole) return;
+  if(JSON.stringify(stateForCloud())===lastSaved) return;
+  setSync('pending'); clearTimeout(saveTimer); saveTimer=setTimeout(cloudSave,700);
+}
+async function cloudSave(){
+  if(saving){saveTimer=setTimeout(cloudSave,300); return}
+  const data=stateForCloud(), str=JSON.stringify(data); if(str===lastSaved){setSync('ok'); return}
+  saving=true; const nv=cloudVer+1;
+  const {data:rows,error}=await sb.from('coop_state').update({data,version:nv,updated_at:new Date().toISOString(),updated_by:me.email})
+    .eq('id','main').eq('version',cloudVer).select('version');
+  saving=false;
+  if(error){setSync('error',error.message); toast('บันทึกไม่สำเร็จ: '+error.message); return}
+  if(!rows||!rows.length){ // มีคนบันทึกก่อน → โหลดฉบับล่าสุด
+    setSync('conflict'); await cloudLoad();
+    toast('มีผู้อื่นบันทึกตารางก่อนหน้า — โหลดฉบับล่าสุดแล้ว กรุณาตรวจการแก้ไขล่าสุดของคุณอีกครั้ง'); return}
+  cloudVer=nv; lastSaved=str;
+  if(JSON.stringify(stateForCloud())!==lastSaved) cloudQueue(); else setSync('ok');
+}
+async function cloudLoad(){
+  const {data,error}=await sb.from('coop_state').select('data,version,updated_by,updated_at').eq('id','main').single();
+  if(error){toast('โหลดข้อมูลไม่สำเร็จ: '+error.message); return false}
+  const ui=S&&S.ui?S.ui:loadUI(); S=normState(data.data); S.ui=ui; cloudVer=data.version;
+  lastSaved=JSON.stringify(stateForCloud()); setSync('ok'); render(); return true;
+}
+function subscribeCloud(){
+  sb.channel('coop-main').on('postgres_changes',{event:'UPDATE',schema:'public',table:'coop_state',filter:'id=eq.main'},p=>{
+    const n=p.new; if(!n||n.version<=cloudVer) return;
+    if(saving||syncState==='pending'){return} // กำลังบันทึกของเรา → ตรวจ version ตอนบันทึก
+    const ui=S.ui; S=normState(n.data); S.ui=ui; cloudVer=n.version; lastSaved=JSON.stringify(stateForCloud());
+    closePicker&&closePicker(); render(); if(n.updated_by&&n.updated_by!==me.email) toast('อัปเดตล่าสุดจาก '+n.updated_by);
+  }).subscribe();
+}
+function showAuth(kind,msg){
+  const box=$('#authBox'); $('#mAuth').classList.add('open');
+  if(kind==='loading') box.innerHTML='<h3>🎓 จัดตารางนำเสนอสหกิจศึกษา</h3><p>กำลังโหลด…</p>';
+  else if(kind==='login') box.innerHTML=`<h3>🎓 จัดตารางนำเสนอสหกิจศึกษา</h3><p>เข้าสู่ระบบด้วยอีเมล — ระบบจะส่งลิงก์เข้าสู่ระบบไปที่อีเมลของคุณ</p>
+    <input id="authEmail" type="email" placeholder="name@nu.ac.th" style="width:100%;padding:8px" autocomplete="email">
+    <div class="mfoot"><span class="info">${esc(msg||'')}</span><button class="primary" id="authSend">ส่งลิงก์เข้าสู่ระบบ</button></div>`;
+  else if(kind==='sent') box.innerHTML=`<h3>📧 ตรวจอีเมลของคุณ</h3><p>ส่งลิงก์เข้าสู่ระบบไปที่ <b>${esc(msg)}</b> แล้ว — เปิดอีเมลแล้วคลิกลิงก์ (ใช้เบราว์เซอร์นี้)</p>
+    <small>ไม่พบอีเมล? ดูในโฟลเดอร์ Junk/Spam หรือรอสักครู่แล้วลองใหม่</small><div class="mfoot"><button id="authBack">ใช้อีเมลอื่น</button></div>`;
+  else if(kind==='denied') box.innerHTML=`<h3>🔒 ยังไม่ได้รับสิทธิ์</h3><p>อีเมล <b>${esc(me&&me.email)}</b> เข้าสู่ระบบแล้ว แต่ยังไม่อยู่ในรายชื่อผู้มีสิทธิ์ใช้งาน</p>
+    <small>ติดต่อผู้ดูแลระบบ (admin) ให้เพิ่มอีเมลนี้ แล้วกดลองใหม่</small><div class="mfoot"><button id="authOut">ออกจากระบบ</button><button class="primary" id="authRetry">ลองใหม่</button></div>`;
+  const inp=$('#authEmail'); if(inp){inp.focus(); inp.onkeydown=e=>{if(e.key==='Enter')$('#authSend').click()}}
+}
+const hideAuth=()=>$('#mAuth').classList.remove('open');
+$('#mAuth').addEventListener('click',async e=>{
+  if(e.target.id==='authSend'){
+    const email=$('#authEmail').value.trim().toLowerCase(); if(!/^\S+@\S+\.\S+$/.test(email)){toast('กรอกอีเมลให้ถูกต้อง');return}
+    e.target.disabled=true; e.target.textContent='กำลังส่ง…';
+    const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
+    if(error){showAuth('login','ส่งไม่สำเร็จ: '+error.message); return} showAuth('sent',email);
+  }
+  if(e.target.id==='authBack') showAuth('login');
+  if(e.target.id==='authOut') await sb.auth.signOut();
+  if(e.target.id==='authRetry') afterLogin(me);
+});
+async function afterLogin(user){
+  me=user; showAuth('loading');
+  const {data,error}=await sb.from('coop_members').select('role').eq('email',String(user.email).toLowerCase()).maybeSingle();
+  if(error||!data){showAuth('denied'); return}
+  myRole=data.role;
+  if(!(await cloudLoad())){showAuth('login','โหลดข้อมูลไม่สำเร็จ'); return}
+  subscribeCloud(); hideAuth(); renderWho();
+}
+function renderWho(){
+  document.body.classList.toggle('is-admin',myRole==='admin');
+  $('#who').innerHTML=`<span class="sync" id="sync"></span><span class="me" title="${esc(me.email)}">👤 ${esc(me.email.split('@')[0])} <i>${myRole==='admin'?'ผู้ดูแล':'ผู้แก้ไข'}</i></span>
+    ${myRole==='admin'?'<button class="ghost" id="btnMembers" title="กำหนดอีเมลที่แก้ไขตารางได้">👥 ผู้ใช้</button>':''}<button class="ghost" id="btnLogout">ออก</button>`;
+  setSync(syncState||'ok');
+}
+$('#who').addEventListener('click',async e=>{
+  if(e.target.closest('#btnLogout')){ if(syncState==='pending'&&!confirm('ยังบันทึกไม่เสร็จ ออกจากระบบเลย?')) return; await sb.auth.signOut(); location.reload() }
+  if(e.target.closest('#btnMembers')) openMembers();
+});
+window.addEventListener('beforeunload',e=>{if(sb&&(syncState==='pending'||saving)){e.preventDefault(); e.returnValue=''}});
+
+/* ผู้ดูแลกำหนดอีเมลผู้มีสิทธิ์ */
+async function openMembers(){ $('#mMem').classList.add('open'); await loadMembers(); $('#memEmail').focus() }
+async function loadMembers(){
+  const {data,error}=await sb.from('coop_members').select('email,role,added_by,added_at').order('role').order('email');
+  if(error){$('#memTable').innerHTML=`<tr><td>โหลดไม่สำเร็จ: ${esc(error.message)}</td></tr>`; return}
+  $('#memTable').innerHTML='<tr><th>อีเมล</th><th>สิทธิ์</th><th>เพิ่มโดย</th><th></th></tr>'+data.map(m=>`<tr><td>${esc(m.email)}${m.email===me.email?' <small>(คุณ)</small>':''}</td>
+    <td><select data-mrole="${esc(m.email)}" ${m.email===me.email?'disabled':''}><option value="editor" ${m.role==='editor'?'selected':''}>ผู้แก้ไข</option><option value="admin" ${m.role==='admin'?'selected':''}>ผู้ดูแล (admin)</option></select></td>
+    <td><small>${esc(m.added_by||'')}</small></td><td>${m.email===me.email?'':`<button class="ghost" data-mdel="${esc(m.email)}" title="ลบสิทธิ์">🗑</button>`}</td></tr>`).join('');
+}
+async function addMember(){
+  const email=$('#memEmail').value.trim().toLowerCase(), role=$('#memRole').value;
+  if(!/^\S+@\S+\.\S+$/.test(email)){toast('กรอกอีเมลให้ถูกต้อง');return}
+  const {error}=await sb.from('coop_members').upsert({email,role,added_by:me.email});
+  if(error){toast('เพิ่มไม่สำเร็จ: '+error.message);return}
+  $('#memEmail').value=''; toast('เพิ่ม '+email+' แล้ว — ให้เข้าสู่ระบบด้วยอีเมลนี้'); loadMembers();
+}
+$('#memAdd').onclick=addMember; $('#memEmail').onkeydown=e=>{if(e.key==='Enter')addMember()};
+$('#memClose').onclick=()=>$('#mMem').classList.remove('open');
+$('#memTable').addEventListener('change',async e=>{const s=e.target.closest('[data-mrole]'); if(!s) return;
+  const {error}=await sb.from('coop_members').update({role:s.value}).eq('email',s.dataset.mrole); toast(error?'แก้ไม่สำเร็จ: '+error.message:'เปลี่ยนสิทธิ์แล้ว'); loadMembers()});
+$('#memTable').addEventListener('click',async e=>{const b=e.target.closest('[data-mdel]'); if(!b) return; if(!confirm('ลบสิทธิ์ '+b.dataset.mdel+'?')) return;
+  const {error}=await sb.from('coop_members').delete().eq('email',b.dataset.mdel); toast(error?'ลบไม่สำเร็จ: '+error.message:'ลบสิทธิ์แล้ว'); loadMembers()});
+
+async function cloudBoot(){
+  sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey);
+  S.ui=loadUI(); showAuth('loading');
+  sb.auth.onAuthStateChange((ev,ses)=>{ if(ev==='SIGNED_IN'&&ses&&!me) afterLogin(ses.user) });
+  const {data:{session}}=await sb.auth.getSession();
+  if(session&&!me) afterLogin(session.user); else if(!session) showAuth('login');
+}
+
+render();
+if(CLOUD) cloudBoot();
+// offline เปิดครั้งแรก: มีไฟล์จำลอง → โหลดข้อมูลจำลอง, ไม่มี → เริ่มจากรายชื่ออาจารย์อย่างเดียว
+else if(firstOpen && window.COOP_MOCK) loadDemo();
+</script>
+</body>
+</html>
